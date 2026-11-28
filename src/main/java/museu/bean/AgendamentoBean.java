@@ -18,6 +18,8 @@ import javax.persistence.EntityManager;
 
 import museu.dao.DaoGenerico;
 import museu.dao.HorarioMuseuDAO;
+import museu.dao.PessoaAgendadaDAO;
+import museu.modelo.HorarioMuseu;
 import museu.modelo.Museu;
 import museu.util.JPAProvider;
 import museu.validacao.AgendamentoValidacao;
@@ -35,6 +37,11 @@ public class AgendamentoBean implements Serializable {
     private Long horarioId;
     private Long museuIdDosHorarios;
     private String dataInformada;
+    
+    private String nomeMuseuConsultado;
+    private LocalDate dataConsultada;
+    private LocalTime horaConsultada;
+    private Long vagasDisponiveis;
 
     private List<SelectItem> museus;
     private List<OpcaoHorario> horarios = List.of();
@@ -66,6 +73,8 @@ public class AgendamentoBean implements Serializable {
     }
 
     public void carregarHorarios() {
+    	
+    	limparDisponibilidade();
         horarioId = null;
         museuIdDosHorarios = null;
         horarios = List.of();
@@ -87,8 +96,19 @@ public class AgendamentoBean implements Serializable {
             manager.close();
         }
     }
+    
+    public void atualizarDisponibilidade() {
+        if (museuId == null || horarioId == null || dataInformada == null || dataInformada.isBlank()) {
+            limparDisponibilidade();
+            return;
+        }
+
+        validarSelecao();
+    }
   
     public void validarSelecao() {
+    	
+    	limparDisponibilidade();
         LocalDate data;
         try {
             data = LocalDate.parse(dataInformada);
@@ -120,7 +140,47 @@ public class AgendamentoBean implements Serializable {
             return;
         }
 
-        exibirMensagem(FacesMessage.SEVERITY_INFO, "Seleção válida.");
+        consultarDisponibilidade(data);
+    }
+    
+    private void consultarDisponibilidade(LocalDate data) {
+        EntityManager manager = provider.getEntityManager();
+
+        try {
+            HorarioMuseu horario = manager.find(HorarioMuseu.class, horarioId);
+
+            if (horario == null || !museuId.equals(horario.getMuseu().getId())) {
+                exibirMensagem(FacesMessage.SEVERITY_ERROR,
+                        "O horário selecionado está indisponível. Escolha outro.");
+                return;
+            }
+
+            Museu museu = horario.getMuseu();
+            PessoaAgendadaDAO dao = new PessoaAgendadaDAO(manager);
+
+            long ocupadas = dao.contarPorHorarioEData(horario.getId(), data);
+            long disponiveis = AgendamentoValidacao.calcularVagasDisponiveis(
+                    museu.getCapacidadePorHorario(), ocupadas);
+
+            nomeMuseuConsultado = museu.getNome();
+            dataConsultada = data;
+            horaConsultada = horario.getHoraInicio();
+            vagasDisponiveis = disponiveis;
+
+            if (disponiveis == 0) {
+                exibirMensagem(FacesMessage.SEVERITY_WARN, "Horário lotado. Escolha outro horário.");
+            } 
+            
+        } finally {
+            manager.close();
+        }
+    }
+
+    private void limparDisponibilidade() {
+        nomeMuseuConsultado = null;
+        dataConsultada = null;
+        horaConsultada = null;
+        vagasDisponiveis = null;
     }
 
     private void exibirMensagem(FacesMessage.Severity gravidade, String texto) {
@@ -158,6 +218,22 @@ public class AgendamentoBean implements Serializable {
 
     public List<OpcaoHorario> getHorarios() {
         return horarios;
+    }
+    
+    public String getNomeMuseuConsultado() {
+        return nomeMuseuConsultado;
+    }
+
+    public LocalDate getDataConsultada() {
+        return dataConsultada;
+    }
+
+    public LocalTime getHoraConsultada() {
+        return horaConsultada;
+    }
+
+    public Long getVagasDisponiveis() {
+        return vagasDisponiveis;
     }
 
     public static class OpcaoHorario implements Serializable {

@@ -1,5 +1,6 @@
 package museu.validacao;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -61,6 +62,27 @@ public class AgendamentoValidacaoTest {
 
             assertTrue(AgendamentoValidacao.dataAgendamentoValida(hoje));
         }
+    }
+    
+    @Test
+    public void deveRetornarCapacidadeTotalQuandoHorarioEstaVazio() {
+        assertEquals(5L, AgendamentoValidacao.calcularVagasDisponiveis(5, 0));
+    }
+
+    @Test
+    public void deveUsarCapacidadeDoMuseuSelecionado() {
+        assertEquals(2L, AgendamentoValidacao.calcularVagasDisponiveis(5, 3));
+        assertEquals(7L, AgendamentoValidacao.calcularVagasDisponiveis(10, 3));
+    }
+
+    @Test
+    public void deveRetornarZeroQuandoHorarioEstaLotado() {
+        assertEquals(0L, AgendamentoValidacao.calcularVagasDisponiveis(5, 5));
+    }
+
+    @Test
+    public void deveRetornarZeroQuandoOcupacaoSuperaCapacidade() {
+        assertEquals(0L, AgendamentoValidacao.calcularVagasDisponiveis(5, 6));
     }
 
 }//class AgendamentoValidacaoTest.

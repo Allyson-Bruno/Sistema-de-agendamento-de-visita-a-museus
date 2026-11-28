@@ -24,5 +24,11 @@ public class AgendamentoValidacao {
 
         return data.getDayOfWeek() != DayOfWeek.MONDAY;
     }
+    
+    public static long calcularVagasDisponiveis(int capacidadePorHorario, long pessoasAgendadas) {
+    		long vagasDisponiveis = capacidadePorHorario - pessoasAgendadas;
+    		//A função Math.max(a, b) compara dois valores e retorna o maior deles.
+    		return Math.max(0L, vagasDisponiveis);
+    	}
 
 }//class AgendamentoValidacao.
