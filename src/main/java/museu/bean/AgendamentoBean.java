@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.List;
 
 import javax.annotation.PostConstruct;
@@ -21,8 +22,12 @@ import museu.dao.HorarioMuseuDAO;
 import museu.dao.PessoaAgendadaDAO;
 import museu.modelo.HorarioMuseu;
 import museu.modelo.Museu;
+import museu.modelo.TipoIngresso;
 import museu.util.JPAProvider;
 import museu.validacao.AgendamentoValidacao;
+import museu.validacao.GrupoValidacao;
+import museu.validacao.GrupoValidacao.ResultadoInclusao;
+import museu.validacao.PessoaAgendadaValidacao;
 
 @Named
 @ViewScoped
@@ -42,6 +47,12 @@ public class AgendamentoBean implements Serializable {
     private LocalDate dataConsultada;
     private LocalTime horaConsultada;
     private Long vagasDisponiveis;
+    
+    private String nomeVisitante;
+    private String cpfVisitante;
+    private TipoIngresso tipoIngressoVisitante;
+
+    private final List<VisitanteGrupo> visitantes = new ArrayList<>();
 
     private List<SelectItem> museus;
     private List<OpcaoHorario> horarios = List.of();
@@ -182,6 +193,60 @@ public class AgendamentoBean implements Serializable {
         horaConsultada = null;
         vagasDisponiveis = null;
     }
+    
+    public void adicionarVisitante() {
+    	
+        if (!PessoaAgendadaValidacao.nomeValido(nomeVisitante)) {
+            exibirMensagem(FacesMessage.SEVERITY_WARN,
+                    "Informe o nome do visitante com até 120 caracteres.");
+            return;
+        }
+
+        if (!PessoaAgendadaValidacao.cpfValido(cpfVisitante)) {
+            exibirMensagem(FacesMessage.SEVERITY_WARN, "Informe um CPF válido.");
+            return;
+        }
+
+        if (!PessoaAgendadaValidacao.tipoIngressoValido(tipoIngressoVisitante)) {
+            exibirMensagem(FacesMessage.SEVERITY_WARN, "Selecione o tipo de ingresso.");
+            return;
+        }
+
+        List<String> cpfsDoGrupo = visitantes.stream()
+                .map(VisitanteGrupo::getCpf)
+                .toList();
+
+        ResultadoInclusao resultado = GrupoValidacao.verificarInclusao(
+                cpfVisitante, cpfsDoGrupo, vagasDisponiveis);
+
+        switch (resultado) {
+            case VISITA_NAO_SELECIONADA -> exibirMensagem(FacesMessage.SEVERITY_WARN,
+                    "Selecione o museu, a data e o horário da visita.");
+
+            case CPF_REPETIDO -> exibirMensagem(FacesMessage.SEVERITY_WARN,
+                    "Já existe um visitante com esse CPF no grupo.");
+
+            case SEM_VAGA -> exibirMensagem(FacesMessage.SEVERITY_WARN,
+                    "O horário selecionado não tem vaga para mais um visitante.");
+
+            case PERMITIDA -> {
+                VisitanteGrupo visitante = new VisitanteGrupo(
+                        nomeVisitante.strip(),
+                        PessoaAgendadaValidacao.normalizarCpf(cpfVisitante),
+                        tipoIngressoVisitante);
+
+                visitantes.add(visitante);
+
+                nomeVisitante = null;
+                cpfVisitante = null;
+                tipoIngressoVisitante = null;
+            }
+        }
+    }
+
+    public void removerVisitante(VisitanteGrupo visitante) {
+        visitantes.remove(visitante);
+    }
 
     private void exibirMensagem(FacesMessage.Severity gravidade, String texto) {
         FacesContext.getCurrentInstance().addMessage(null,
@@ -234,6 +299,81 @@ public class AgendamentoBean implements Serializable {
 
     public Long getVagasDisponiveis() {
         return vagasDisponiveis;
+    }
+    
+    public String getNomeVisitante() {
+        return nomeVisitante;
+    }
+
+    public void setNomeVisitante(String nomeVisitante) {
+        this.nomeVisitante = nomeVisitante;
+    }
+
+    public String getCpfVisitante() {
+        return cpfVisitante;
+    }
+
+    public void setCpfVisitante(String cpfVisitante) {
+        this.cpfVisitante = cpfVisitante;
+    }
+
+    public TipoIngresso getTipoIngressoVisitante() {
+        return tipoIngressoVisitante;
+    }
+
+    public void setTipoIngressoVisitante(TipoIngresso tipoIngressoVisitante) {
+        this.tipoIngressoVisitante = tipoIngressoVisitante;
+    }
+
+    public TipoIngresso[] getTiposIngresso() {
+        return TipoIngresso.values();
+    }
+
+    public List<VisitanteGrupo> getVisitantes() {
+        return visitantes;
+    }
+
+    public int getTotalVisitantes() {
+        return visitantes.size();
+    }
+
+    public long getVagasRestantesNoGrupo() {
+        if (vagasDisponiveis == null) {
+            return 0L;
+        }
+
+        return Math.max(0L, vagasDisponiveis - visitantes.size());
+    }
+
+    public boolean isGrupoExcedeVagas() {
+        return vagasDisponiveis != null && visitantes.size() > vagasDisponiveis;
+    }
+    
+    public static class VisitanteGrupo implements Serializable {
+
+        private static final long serialVersionUID = 1L;
+
+        private final String nome;
+        private final String cpf;
+        private final TipoIngresso tipoIngresso;
+
+        public VisitanteGrupo(String nome, String cpf, TipoIngresso tipoIngresso) {
+            this.nome = nome;
+            this.cpf = cpf;
+            this.tipoIngresso = tipoIngresso;
+        }
+
+        public String getNome() {
+            return nome;
+        }
+
+        public String getCpf() {
+            return cpf;
+        }
+
+        public TipoIngresso getTipoIngresso() {
+            return tipoIngresso;
+        }
     }
 
     public static class OpcaoHorario implements Serializable {
