@@ -12,18 +12,18 @@ public class AgendamentoValidacao {
 	 * Agendamentos para o dia atual são permitidos, desde que o horário escolhido ainda seja válido.
 	 */
 
-    public static boolean dataAgendamentoValida(LocalDate data) {
+	public static boolean dataAgendamentoValida(LocalDate data) {
+	    return dataAgendamentoValida(data, LocalDate.now());
+	}
 
-        if (data == null) {
-            return false;
-        }
+	static boolean dataAgendamentoValida(LocalDate data, LocalDate hoje) {
 
-        if (data.isBefore(LocalDate.now())) {
-            return false;
-        }
+	    if (data == null || data.isBefore(hoje)) {
+	        return false;
+	    }
 
-        return data.getDayOfWeek() != DayOfWeek.MONDAY;
-    }
+	    return data.getDayOfWeek() != DayOfWeek.MONDAY;
+	}
     
     public static long calcularVagasDisponiveis(int capacidadePorHorario, long pessoasAgendadas) {
     		long vagasDisponiveis = capacidadePorHorario - pessoasAgendadas;

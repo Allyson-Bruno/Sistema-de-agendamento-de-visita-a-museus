@@ -39,6 +39,17 @@ public class Agendamento {
 
     protected Agendamento() {
     }
+    
+    public Agendamento(HorarioMuseu horarioMuseu, LocalDate dataVisita, String emailResponsavel,
+        boolean termoAceito,
+        UUID codigoConfirmacao) {
+
+		this.horarioMuseu = horarioMuseu;
+		this.dataVisita = dataVisita;
+		this.emailResponsavel = emailResponsavel.strip();
+		this.termoAceito = termoAceito;
+		this.codigoConfirmacao = codigoConfirmacao;
+	}
 
     public Long getId() {
         return id;

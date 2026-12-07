@@ -42,6 +42,14 @@ public class PessoaAgendada {
 
     protected PessoaAgendada() {
     }
+    
+    public PessoaAgendada(Agendamento agendamento, String nome, String cpf, TipoIngresso tipoIngresso) {
+		
+		this.agendamento = agendamento;
+		this.nome = nome.strip();
+		this.cpf = cpf;
+		this.tipoIngresso = tipoIngresso;
+	}
 
     public Long getId() {
         return id;

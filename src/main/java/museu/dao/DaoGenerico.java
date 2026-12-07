@@ -16,6 +16,10 @@ public class DaoGenerico<T> {
         this.manager = manager;
         this.tipo = tipo;
     }
+    
+    public void adicionar(T entidade) {
+        manager.persist(entidade);
+    }
 
     public List<T> listarTodos() {
         CriteriaBuilder builder = manager.getCriteriaBuilder();
