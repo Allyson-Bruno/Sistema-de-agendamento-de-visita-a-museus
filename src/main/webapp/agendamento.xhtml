@@ -192,7 +192,7 @@
 			<h:commandButton value="Confirmar reserva"
 				action="#{agendamentoBean.confirmarReserva}">
 				<f:ajax execute="@this museu data horario painelConfirmacao"
-					render="@form" />
+					render="painelMensagens painelDisponibilidade painelGrupo" />
 			</h:commandButton>
 
 		</h:panelGroup>

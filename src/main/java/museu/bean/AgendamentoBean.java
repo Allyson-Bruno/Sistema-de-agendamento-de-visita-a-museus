@@ -313,6 +313,10 @@ public class AgendamentoBean implements Serializable {
         try {
             codigoConfirmado = agendamentoServico.confirmarAgendamento(
                     visita, confirmacao, visitantes, codigoSolicitacao);
+            
+            FacesContext contexto = FacesContext.getCurrentInstance();
+            contexto.getPartialViewContext().getRenderIds().clear();
+            contexto.getPartialViewContext().getRenderIds().add("formAgendamento");
 
         } catch (IllegalArgumentException e) {
             exibirMensagem(FacesMessage.SEVERITY_WARN,
