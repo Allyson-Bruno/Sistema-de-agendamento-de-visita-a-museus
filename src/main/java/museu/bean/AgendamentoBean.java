@@ -7,6 +7,9 @@ import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import javax.annotation.PostConstruct;
 import javax.faces.application.FacesMessage;
@@ -16,14 +19,18 @@ import javax.faces.view.ViewScoped;
 import javax.inject.Inject;
 import javax.inject.Named;
 import javax.persistence.EntityManager;
+import javax.persistence.PersistenceException;
 
 import museu.dao.DaoGenerico;
 import museu.dao.HorarioMuseuDAO;
 import museu.dao.PessoaAgendadaDAO;
+import museu.dto.DadosConfirmacao;
+import museu.dto.DadosVisita;
 import museu.dto.DadosVisitante;
 import museu.modelo.HorarioMuseu;
 import museu.modelo.Museu;
 import museu.modelo.TipoIngresso;
+import museu.servico.AgendamentoServico;
 import museu.util.JPAProvider;
 import museu.validacao.AgendamentoValidacao;
 import museu.validacao.GrupoValidacao;
@@ -52,6 +59,19 @@ public class AgendamentoBean implements Serializable {
     private String nomeVisitante;
     private String cpfVisitante;
     private TipoIngresso tipoIngressoVisitante;
+    
+    private String emailResponsavel;
+    private boolean termoAceito;
+    
+    @Inject
+    private AgendamentoServico agendamentoServico;
+
+    private static final Logger LOGGER =
+            Logger.getLogger(AgendamentoBean.class.getName());
+
+    private final UUID codigoSolicitacao = UUID.randomUUID();
+    private UUID codigoConfirmado;
+    
 
     private final List<DadosVisitante> visitantes = new ArrayList<>();
     
@@ -250,6 +270,92 @@ public class AgendamentoBean implements Serializable {
         visitantes.remove(visitante);
     }
     
+    public void confirmarReserva() {
+        if (codigoConfirmado != null) {
+            return;
+        }
+        
+
+        if (museuId == null || !museuId.equals(museuIdDosHorarios) 
+                || horarioId == null || dataInformada == null
+                || dataInformada.isBlank()) {
+            exibirMensagem(FacesMessage.SEVERITY_WARN,
+                    "Selecione o museu, a data e o horário da visita.");
+            return;
+        }
+
+        LocalDate data;
+        try {
+            data = LocalDate.parse(dataInformada);
+        } catch (DateTimeParseException e) {
+            exibirMensagem(FacesMessage.SEVERITY_WARN,
+                    "Informe uma data válida para a visita.");
+            return;
+        }
+
+        OpcaoHorario horario = horarios.stream()
+                .filter(opcao -> horarioId.equals(opcao.getId()))
+                .findFirst()
+                .orElse(null);
+
+        if (horario == null) {
+            exibirMensagem(FacesMessage.SEVERITY_WARN,
+                    "Selecione um horário do museu escolhido.");
+            return;
+        }
+
+        DadosVisita visita = new DadosVisita(
+                museuId, horarioId, data, horario.getHoraInicio());
+
+        DadosConfirmacao confirmacao = new DadosConfirmacao(
+                emailResponsavel, termoAceito, visitantes.size(), vagasDisponiveis);
+
+        try {
+            codigoConfirmado = agendamentoServico.confirmarAgendamento(
+                    visita, confirmacao, visitantes, codigoSolicitacao);
+
+        } catch (IllegalArgumentException e) {
+            exibirMensagem(FacesMessage.SEVERITY_WARN,
+                    mensagemDaConfirmacao(e.getMessage()));
+
+            if ("VAGAS_INSUFICIENTES".equals(e.getMessage())) {
+                atualizarDisponibilidade();
+            }
+
+        } catch (PersistenceException e) {
+            LOGGER.log(Level.SEVERE, "Falha ao confirmar a reserva.", e);
+            exibirMensagem(FacesMessage.SEVERITY_ERROR,
+                    "Não foi possível concluir a confirmação. Tente novamente.");
+        }
+    }
+    
+    private String mensagemDaConfirmacao(String motivo) {
+        if (motivo == null) {
+            return "Revise os dados da reserva.";
+        }
+
+        return switch (motivo) {
+            case "VISITA_NAO_SELECIONADA" ->
+                    "Selecione o museu, a data e o horário da visita.";
+            case "DATA_INVALIDA" ->
+                    "Escolha uma data de terça a domingo, a partir de hoje.";
+            case "HORARIO_INICIADO" ->
+                    "Esse horário já começou. Escolha outro horário.";
+            case "EMAIL_INVALIDO" ->
+                    "Informe um e-mail válido para o responsável.";
+            case "TERMO_NAO_ACEITO" ->
+                    "Aceite o termo de responsabilidade para confirmar.";
+            case "GRUPO_VAZIO" ->
+                    "Adicione pelo menos um visitante ao grupo.";
+            case "VAGAS_INSUFICIENTES" ->
+                    "As vagas disponíveis já não comportam o grupo. "
+                    + "Remova visitantes ou escolha outro horário.";
+            case "NOME_INVALIDO", "CPF_INVALIDO", "CPF_REPETIDO", "INGRESSO_INVALIDO" ->
+                    "Revise os dados dos visitantes do grupo.";
+            default -> "Confira a seleção da visita e os dados da reserva.";
+        };
+    }
+    
     private void exibirMensagem(FacesMessage.Severity gravidade, String texto) {
         FacesContext.getCurrentInstance().addMessage(null,
                 new FacesMessage(gravidade, texto, null));
@@ -345,6 +451,26 @@ public class AgendamentoBean implements Serializable {
         }
 
         return Math.max(0L, vagasDisponiveis - visitantes.size());
+    }
+    
+    public String getEmailResponsavel() {
+        return emailResponsavel;
+    }
+
+    public void setEmailResponsavel(String emailResponsavel) {
+        this.emailResponsavel = emailResponsavel;
+    }
+
+    public boolean isTermoAceito() {
+        return termoAceito;
+    }
+
+    public void setTermoAceito(boolean termoAceito) {
+        this.termoAceito = termoAceito;
+    }	
+    
+    public UUID getCodigoConfirmado() {
+        return codigoConfirmado;
     }
 
     public boolean isGrupoExcedeVagas() {

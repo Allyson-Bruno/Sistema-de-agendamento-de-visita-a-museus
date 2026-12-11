@@ -1,174 +1,214 @@
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml"
-      xmlns:h="http://xmlns.jcp.org/jsf/html"
-      xmlns:f="http://xmlns.jcp.org/jsf/core"
-      xmlns:pt="http://xmlns.jcp.org/jsf/passthrough"
-      lang="pt-BR">
+	xmlns:h="http://xmlns.jcp.org/jsf/html"
+	xmlns:f="http://xmlns.jcp.org/jsf/core"
+	xmlns:pt="http://xmlns.jcp.org/jsf/passthrough" lang="pt-BR">
 
 <h:head>
-    <title>Agendar visita</title>
+	<title>Agendar visita</title>
 </h:head>
 
 <h:body>
-    <h1>Agendar visita</h1>
+	<h1>Agendar visita</h1>
 
-    <h:form id="formAgendamento">
-        <h:panelGroup id="painelMensagens" layout="block">
-            <h:messages />
-        </h:panelGroup>
+	<h:form id="formAgendamento">
+		<h:panelGroup id="painelMensagens" layout="block">
+			<h:messages />
+		</h:panelGroup>
 
-        <div>
-            <h:outputLabel for="museu" value="Museu" />
-            <h:selectOneMenu id="museu" value="#{agendamentoBean.museuId}">
-                <f:selectItem itemLabel="Selecione um museu"
-                              noSelectionOption="true" />
-                <f:selectItems value="#{agendamentoBean.museus}" />
+		<h:panelGroup id="painelEdicao" layout="block"
+			rendered="#{agendamentoBean.codigoConfirmado eq null}">
 
-                <f:ajax execute="@this"
-                        listener="#{agendamentoBean.carregarHorarios}"
-                        render="painelHorario painelMensagens painelDisponibilidade painelGrupo"
-                        resetValues="true" />
-            </h:selectOneMenu>
-        </div>
+			<div>
+				<h:outputLabel for="museu" value="Museu" />
+				<h:selectOneMenu id="museu" value="#{agendamentoBean.museuId}">
+					<f:selectItem itemLabel="Selecione um museu"
+						noSelectionOption="true" />
+					<f:selectItems value="#{agendamentoBean.museus}" />
 
-        <div>
-            <h:outputLabel for="data" value="Data da visita" />
-            <h:inputText id="data" value="#{agendamentoBean.dataInformada}"
-                         pt:type="date">
-                <f:ajax event="change" execute="@this"
-                        listener="#{agendamentoBean.atualizarDisponibilidade}"
-                        render="painelMensagens painelDisponibilidade painelGrupo"  />
-            </h:inputText>
-        </div>
+					<f:ajax execute="@this"
+						listener="#{agendamentoBean.carregarHorarios}"
+						render="painelHorario painelMensagens painelDisponibilidade painelGrupo"
+						resetValues="true" />
+				</h:selectOneMenu>
+			</div>
 
-        <h:panelGroup id="painelHorario" layout="block">
-            <h:outputLabel for="horario" value="Horário" />
-            <h:selectOneMenu id="horario" value="#{agendamentoBean.horarioId}"
-                             disabled="#{empty agendamentoBean.horarios}">
-                <f:selectItem itemLabel="Selecione um horário"
-                              noSelectionOption="true" />
-                <f:selectItems value="#{agendamentoBean.horarios}" var="horario"
-                               itemValue="#{horario.id}"
-                               itemLabel="#{horario.horaInicio}" />
+			<div>
+				<h:outputLabel for="data" value="Data da visita" />
+				<h:inputText id="data" value="#{agendamentoBean.dataInformada}"
+					pt:type="date">
+					<f:ajax event="change" execute="@this"
+						listener="#{agendamentoBean.atualizarDisponibilidade}"
+						render="painelMensagens painelDisponibilidade painelGrupo" />
+				</h:inputText>
+			</div>
 
-                <f:ajax execute="@this"
-                        listener="#{agendamentoBean.atualizarDisponibilidade}"
-                        render="painelMensagens painelDisponibilidade painelGrupo" />
-            </h:selectOneMenu>
-        </h:panelGroup>
+			<h:panelGroup id="painelHorario" layout="block">
+				<h:outputLabel for="horario" value="Horário" />
+				<h:selectOneMenu id="horario" value="#{agendamentoBean.horarioId}"
+					disabled="#{empty agendamentoBean.horarios}">
+					<f:selectItem itemLabel="Selecione um horário"
+						noSelectionOption="true" />
+					<f:selectItems value="#{agendamentoBean.horarios}" var="horario"
+						itemValue="#{horario.id}" itemLabel="#{horario.horaInicio}" />
 
-        <h:panelGroup id="painelDisponibilidade" layout="block">
-            <h:panelGroup layout="block"
-                          rendered="#{agendamentoBean.vagasDisponiveis ne null
+					<f:ajax execute="@this"
+						listener="#{agendamentoBean.atualizarDisponibilidade}"
+						render="painelMensagens painelDisponibilidade painelGrupo" />
+				</h:selectOneMenu>
+			</h:panelGroup>
+
+			<h:panelGroup id="painelDisponibilidade" layout="block">
+				<h:panelGroup layout="block"
+					rendered="#{agendamentoBean.vagasDisponiveis ne null
                                       and not facesContext.validationFailed}">
-                <h2>Disponibilidade da visita</h2>
+					<h2>Disponibilidade da visita</h2>
 
-                <dl>
-                    <dt>Museu</dt>
-                    <dd><h:outputText value="#{agendamentoBean.nomeMuseuConsultado}" /></dd>
+					<dl>
+						<dt>Museu</dt>
+						<dd>
+							<h:outputText value="#{agendamentoBean.nomeMuseuConsultado}" />
+						</dd>
 
-                    <dt>Data</dt>
-                    <dd>
-                        <h:outputText value="#{agendamentoBean.dataConsultada}">
-                            <f:convertDateTime type="localDate" pattern="dd/MM/yyyy" />
-                        </h:outputText>
-                    </dd>
+						<dt>Data</dt>
+						<dd>
+							<h:outputText value="#{agendamentoBean.dataConsultada}">
+								<f:convertDateTime type="localDate" pattern="dd/MM/yyyy" />
+							</h:outputText>
+						</dd>
 
-                    <dt>Horário</dt>
-                    <dd>
-                        <h:outputText value="#{agendamentoBean.horaConsultada}">
-                            <f:convertDateTime type="localTime" pattern="HH:mm" />
-                        </h:outputText>
-                    </dd>
+						<dt>Horário</dt>
+						<dd>
+							<h:outputText value="#{agendamentoBean.horaConsultada}">
+								<f:convertDateTime type="localTime" pattern="HH:mm" />
+							</h:outputText>
+						</dd>
 
-                    <dt>Vagas disponíveis</dt>
-                    <dd><h:outputText value="#{agendamentoBean.vagasDisponiveis}" /></dd>
-                </dl>
-            </h:panelGroup>
-        </h:panelGroup>
-        
-        <h2>Visitantes do grupo</h2>
+						<dt>Vagas disponíveis</dt>
+						<dd>
+							<h:outputText value="#{agendamentoBean.vagasDisponiveis}" />
+						</dd>
+					</dl>
+				</h:panelGroup>
+			</h:panelGroup>
 
-<h:panelGroup id="camposVisitante" layout="block">
-    <div>
-        <h:outputLabel for="nomeVisitante" value="Nome do visitante" />
-        <h:inputText id="nomeVisitante"
-                     value="#{agendamentoBean.nomeVisitante}"
-                     maxlength="120" />
-    </div>
+			<h2>Visitantes do grupo</h2>
 
-    <div>
-        <h:outputLabel for="cpfVisitante" value="CPF" />
-        <h:inputText id="cpfVisitante"
-                     value="#{agendamentoBean.cpfVisitante}"
-                     maxlength="14" />
-    </div>
+			<h:panelGroup id="camposVisitante" layout="block">
+				<div>
+					<h:outputLabel for="nomeVisitante" value="Nome do visitante" />
+					<h:inputText id="nomeVisitante"
+						value="#{agendamentoBean.nomeVisitante}" maxlength="120" />
+				</div>
 
-    <div>
-        <h:outputLabel for="tipoIngresso" value="Tipo de ingresso" />
-        <h:selectOneMenu id="tipoIngresso"
-                         value="#{agendamentoBean.tipoIngressoVisitante}">
-            <f:selectItem itemLabel="Selecione o ingresso"
-                          itemValue="#{null}"
-                          noSelectionOption="true" />
-            <f:selectItems value="#{agendamentoBean.tiposIngresso}"
-                           var="tipo"
-                           itemValue="#{tipo}"
-                           itemLabel="#{tipo}" />
-        </h:selectOneMenu>
-    </div>
-</h:panelGroup>
+				<div>
+					<h:outputLabel for="cpfVisitante" value="CPF" />
+					<h:inputText id="cpfVisitante"
+						value="#{agendamentoBean.cpfVisitante}" maxlength="14" />
+				</div>
 
-<h:commandButton value="Adicionar visitante"
-                 action="#{agendamentoBean.adicionarVisitante}">
-    <f:ajax execute="@this camposVisitante"
-            render="camposVisitante painelGrupo painelMensagens" />
-</h:commandButton>
+				<div>
+					<h:outputLabel for="tipoIngresso" value="Tipo de ingresso" />
+					<h:selectOneMenu id="tipoIngresso"
+						value="#{agendamentoBean.tipoIngressoVisitante}">
+						<f:selectItem itemLabel="Selecione o ingresso" itemValue="#{null}"
+							noSelectionOption="true" />
+						<f:selectItems value="#{agendamentoBean.tiposIngresso}" var="tipo"
+							itemValue="#{tipo}" itemLabel="#{tipo}" />
+					</h:selectOneMenu>
+				</div>
+			</h:panelGroup>
 
-<h:panelGroup id="painelGrupo" layout="block">
-    <p>
-        Visitantes adicionados:
-        <h:outputText value="#{agendamentoBean.totalVisitantes}" />
-    </p>
+			<h:commandButton value="Adicionar visitante"
+				action="#{agendamentoBean.adicionarVisitante}">
+				<f:ajax execute="@this camposVisitante"
+					render="camposVisitante painelGrupo painelMensagens" />
+			</h:commandButton>
 
-    <h:panelGroup layout="block"
-                  rendered="#{agendamentoBean.vagasDisponiveis ne null}">
-        <p>
-            Vagas restantes para este grupo:
-            <h:outputText value="#{agendamentoBean.vagasRestantesNoGrupo}" />
-        </p>
-        <h:outputText rendered="#{agendamentoBean.grupoExcedeVagas}"
-                      value="O grupo excede as vagas deste horário. Remova visitantes ou escolha outro horário." />
-    </h:panelGroup>
+			<h:panelGroup id="painelGrupo" layout="block">
+				<p>
+					Visitantes adicionados:
+					<h:outputText value="#{agendamentoBean.totalVisitantes}" />
+				</p>
 
-    <h:dataTable value="#{agendamentoBean.visitantes}" var="visitante"
-                 rendered="#{not empty agendamentoBean.visitantes}">
-        <h:column>
-            <f:facet name="header">Nome</f:facet>
-            <h:outputText value="#{visitante.nome}" />
-        </h:column>
+				<h:panelGroup layout="block"
+					rendered="#{agendamentoBean.vagasDisponiveis ne null}">
+					<p>
+						Vagas restantes para este grupo:
+						<h:outputText value="#{agendamentoBean.vagasRestantesNoGrupo}" />
+					</p>
+					<h:outputText rendered="#{agendamentoBean.grupoExcedeVagas}"
+						value="O grupo excede as vagas deste horário. Remova visitantes ou escolha outro horário." />
+				</h:panelGroup>
 
-        <h:column>
-            <f:facet name="header">CPF</f:facet>
-            <h:outputText value="#{visitante.cpf}" />
-        </h:column>
+				<h:dataTable value="#{agendamentoBean.visitantes}" var="visitante"
+					rendered="#{not empty agendamentoBean.visitantes}">
+					<h:column>
+						<f:facet name="header">Nome</f:facet>
+						<h:outputText value="#{visitante.nome}" />
+					</h:column>
 
-        <h:column>
-            <f:facet name="header">Ingresso</f:facet>
-            <h:outputText value="#{visitante.tipoIngresso}" />
-        </h:column>
+					<h:column>
+						<f:facet name="header">CPF</f:facet>
+						<h:outputText value="#{visitante.cpf}" />
+					</h:column>
 
-        <h:column>
-            <f:facet name="header">Ação</f:facet>
-            <h:commandButton value="Remover"
-                             action="#{agendamentoBean.removerVisitante(visitante)}">
-                <f:ajax execute="@this"
-                        render=":formAgendamento:painelGrupo :formAgendamento:painelMensagens" />
-            </h:commandButton>
-        </h:column>
-    </h:dataTable>
-</h:panelGroup>
-        
-    </h:form>
+					<h:column>
+						<f:facet name="header">Ingresso</f:facet>
+						<h:outputText value="#{visitante.tipoIngresso}" />
+					</h:column>
+
+					<h:column>
+						<f:facet name="header">Ação</f:facet>
+						<h:commandButton value="Remover"
+							action="#{agendamentoBean.removerVisitante(visitante)}">
+							<f:ajax execute="@this"
+								render=":formAgendamento:painelGrupo :formAgendamento:painelMensagens" />
+						</h:commandButton>
+					</h:column>
+				</h:dataTable>
+			</h:panelGroup>
+
+			<h:panelGroup id="painelConfirmacao" layout="block">
+				<h2>Dados do responsável</h2>
+
+				<div>
+					<h:outputLabel for="emailResponsavel" value="E-mail do responsável" />
+
+					<h:inputText id="emailResponsavel"
+						value="#{agendamentoBean.emailResponsavel}" pt:type="email"
+						maxlength="254" />
+				</div>
+
+				<div>
+					<h:selectBooleanCheckbox id="termoAceito"
+						value="#{agendamentoBean.termoAceito}" />
+
+					<h:outputLabel for="termoAceito"
+						value="Aceito o termo de responsabilidade da visita." />
+				</div>
+			</h:panelGroup>
+
+			<h:commandButton value="Confirmar reserva"
+				action="#{agendamentoBean.confirmarReserva}">
+				<f:ajax execute="@this museu data horario painelConfirmacao"
+					render="@form" />
+			</h:commandButton>
+
+		</h:panelGroup>
+
+		<h:panelGroup id="painelComprovante" layout="block"
+			rendered="#{agendamentoBean.codigoConfirmado ne null}">
+			<h2>Reserva confirmada</h2>
+
+			<p>
+				Código de confirmação:
+				<h:outputText value="#{agendamentoBean.codigoConfirmado}" />
+			</p>
+
+			<h:link outcome="/agendamento" value="Fazer novo agendamento" />
+		</h:panelGroup>
+
+	</h:form>
 </h:body>
 </html>

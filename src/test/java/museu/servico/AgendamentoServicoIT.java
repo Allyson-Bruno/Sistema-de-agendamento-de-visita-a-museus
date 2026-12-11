@@ -266,37 +266,25 @@ public class AgendamentoServicoIT {
     }
     
     @Test
-    public void deveImpedirCodigoConfirmacaoDuplicado() {
-
+    public void deveReconhecerMesmaReservaMesmoComHorarioLotado() {
         DadosVisita visita = new DadosVisita(
                 museuId, horarioId, dataVisita, HORARIO);
 
         DadosConfirmacao confirmacao = new DadosConfirmacao(
-                EMAIL, true, 1, 2L);
+                EMAIL, true, 2, 2L);
 
         UUID codigo = UUID.randomUUID();
 
-        servico.confirmarAgendamento(
-                visita,
-                confirmacao,
-                List.of(ANA),
-                codigo);
+        UUID primeiraResposta = servico.confirmarAgendamento(
+                visita, confirmacao, List.of(ANA, BRUNO), codigo);
 
+        UUID segundaResposta = servico.confirmarAgendamento(
+                visita, confirmacao, List.of(BRUNO, ANA), codigo);
+
+        assertEquals(codigo, primeiraResposta);
+        assertEquals(codigo, segundaResposta);
         assertEquals(1L, contarAgendamentos());
-        assertEquals(1L, contarVisitantes());
-
-        PersistenceException erro = assertThrows(
-                PersistenceException.class,
-                () -> servico.confirmarAgendamento(
-                        visita,
-                        confirmacao,
-                        List.of(ANA),
-                        codigo));
-
-        assertEquals("23505", obterEstadoSql(erro));
-
-        assertEquals(1L, contarAgendamentos());
-        assertEquals(1L, contarVisitantes());
+        assertEquals(2L, contarVisitantes());
     }
 
     @Test
@@ -387,6 +375,29 @@ public class AgendamentoServicoIT {
             assertTrue(executor.awaitTermination(
                     10, TimeUnit.SECONDS));
         }
+    }
+    
+    @Test
+    public void deveRejeitarMesmoCodigoParaOutroVisitante() {
+        DadosVisita visita = new DadosVisita(
+                museuId, horarioId, dataVisita, HORARIO);
+
+        DadosConfirmacao confirmacao = new DadosConfirmacao(
+                EMAIL, true, 1, 2L);
+
+        UUID codigo = UUID.randomUUID();
+
+        servico.confirmarAgendamento(visita, confirmacao, List.of(ANA), codigo);
+
+        IllegalArgumentException erro = assertThrows(
+                IllegalArgumentException.class,
+                () -> servico.confirmarAgendamento(
+                        visita, confirmacao, List.of(BRUNO), codigo));
+
+        assertEquals("Este código já pertence a outra solicitação de reserva.",
+                erro.getMessage());
+        assertEquals(1L, contarAgendamentos());
+        assertEquals(1L, contarVisitantes());
     }
     
     @AfterEach

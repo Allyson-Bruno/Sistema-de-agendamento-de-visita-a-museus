@@ -136,6 +136,27 @@ public class AgendamentoServico {
                     throw new IllegalArgumentException(
                             "Horário inválido para esta visita.");
                 }
+                
+                List<Agendamento> existentes = manager.createQuery("""
+                        SELECT a
+                        FROM Agendamento a
+                        WHERE a.codigoConfirmacao = :codigo
+                        """, Agendamento.class)
+                        .setParameter("codigo", codigoConfirmacao)
+                        .getResultList();
+
+                if (!existentes.isEmpty()) {
+                    Agendamento existente = existentes.get(0);
+
+                    if (!mesmosDadosDaReserva(existente, visita, confirmacao)
+                            || !mesmosVisitantes(manager, existente.getId(), grupo)) {
+                        throw new IllegalArgumentException(
+                                "Este código já pertence a outra solicitação de reserva.");
+                    }
+
+                    transacao.commit();
+                    return existente.getCodigoConfirmacao();
+                }
 
                 PessoaAgendadaDAO pessoaDAO =
                         new PessoaAgendadaDAO(manager);
@@ -208,6 +229,66 @@ public class AgendamentoServico {
         } finally {
             manager.close();
         }
+    }
+    
+    private boolean mesmosDadosDaReserva(
+            Agendamento existente, DadosVisita visita, DadosConfirmacao confirmacao) {
+
+        HorarioMuseu horario = existente.getHorarioMuseu();
+
+        DadosVisita visitaGravada = new DadosVisita(
+                horario.getMuseu().getId(),
+                horario.getId(),
+                existente.getDataVisita(),
+                horario.getHoraInicio());
+
+        if (!visitaGravada.equals(visita)) {
+            return false;
+        }
+
+        String email = confirmacao.email();
+
+        if (email == null || !existente.getEmailResponsavel().equals(email.strip())) {
+            return false;
+        }
+
+        return existente.isTermoAceito() == confirmacao.termoAceito();
+    }
+    
+    private boolean mesmosVisitantes(
+            EntityManager manager, Long agendamentoId, List<DadosVisitante> grupo) {
+
+        List<PessoaAgendada> pessoasGravadas = manager.createQuery("""
+                SELECT p
+                FROM PessoaAgendada p
+                WHERE p.agendamento.id = :id
+                """, PessoaAgendada.class)
+                .setParameter("id", agendamentoId)
+                .getResultList();
+
+        if (pessoasGravadas.size() != grupo.size()) {
+            return false;
+        }
+
+        Set<DadosVisitante> gravados = new HashSet<>();
+
+        for (PessoaAgendada pessoa : pessoasGravadas) {
+            gravados.add(new DadosVisitante(
+                    pessoa.getNome(), pessoa.getCpf(), pessoa.getTipoIngresso()));
+        }
+
+        for (DadosVisitante visitante : grupo) {
+            DadosVisitante normalizado = new DadosVisitante(
+                    visitante.nome().strip(),
+                    PessoaAgendadaValidacao.normalizarCpf(visitante.cpf()),
+                    visitante.tipoIngresso());
+
+            if (!gravados.contains(normalizado)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
 }//class AgendamentoServico.

@@ -8,7 +8,7 @@ public class AgendamentoValidacao {
 	/*
 	 * A data deve ser informada.
 	 * A data não pode estar no passado.
-	 * O museu não funciona às segundas-feiras.7
+	 * O museu não funciona às segundas-feiras.
 	 * Agendamentos para o dia atual são permitidos, desde que o horário escolhido ainda seja válido.
 	 */
 
@@ -16,7 +16,7 @@ public class AgendamentoValidacao {
 	    return dataAgendamentoValida(data, LocalDate.now());
 	}
 
-	static boolean dataAgendamentoValida(LocalDate data, LocalDate hoje) {
+	public static boolean dataAgendamentoValida(LocalDate data, LocalDate hoje) {
 
 	    if (data == null || data.isBefore(hoje)) {
 	        return false;
