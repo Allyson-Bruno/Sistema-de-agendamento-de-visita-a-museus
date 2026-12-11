@@ -38,523 +38,454 @@ import museu.util.JPAProvider;
 
 public class AgendamentoServicoIT {
 
-    private JPAProvider provider;
-    private AgendamentoServico servico;
+	private JPAProvider provider;
+	private AgendamentoServico servico;
 
-    private Long museuId;
-    private Long horarioId;
+	private Long museuId;
+	private Long horarioId;
 
-    private LocalDate dataVisita;
+	private LocalDate dataVisita;
 
-    private static final LocalTime HORARIO = LocalTime.of(10, 0);
+	private static final LocalTime HORARIO = LocalTime.of(10, 0);
 
-    private static final String EMAIL = "teste@example.com";
+	private static final String EMAIL = "teste@example.com";
 
-    private static final DadosVisitante ANA =
-            new DadosVisitante(
-                    "Ana",
-                    "52998224725",
-                    TipoIngresso.INTEIRO);
+	private static final DadosVisitante ANA = new DadosVisitante("Ana", "52998224725", TipoIngresso.INTEIRO);
 
-    private static final DadosVisitante BRUNO =
-            new DadosVisitante(
-                    "Bruno",
-                    "11144477735",
-                    TipoIngresso.MEIA_ENTRADA);
+	private static final DadosVisitante BRUNO = new DadosVisitante("Bruno", "11144477735", TipoIngresso.MEIA_ENTRADA);
 
-    @BeforeEach
-    public void prepararTeste() {
+	@BeforeEach
+	public void prepararTeste() {
 
-        provider = new JPAProvider();
-        provider.inicializar();
+		provider = new JPAProvider();
+		provider.inicializar();
 
-        servico = new AgendamentoServico(provider);
+		servico = new AgendamentoServico(provider);
 
-        dataVisita = LocalDate.now()
-                .with(TemporalAdjusters.next(DayOfWeek.SATURDAY));
+		dataVisita = LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.SATURDAY));
 
-        criarMuseuDeTeste();
-    }
+		criarMuseuDeTeste();
+	}
 
-    private void criarMuseuDeTeste() {
+	private void criarMuseuDeTeste() {
 
-        EntityManager manager = provider.getEntityManager();
-        EntityTransaction transacao = manager.getTransaction();
+		EntityManager manager = provider.getEntityManager();
+		EntityTransaction transacao = manager.getTransaction();
 
-        try {
+		try {
 
-            transacao.begin();
+			transacao.begin();
 
-            String sql = """
-                    WITH novo_museu AS (
-                        INSERT INTO museu
-                            (nome, capacidade_por_horario)
-                        VALUES (?1, 2)
-                        RETURNING id
-                    ),
-                    novo_horario AS (
-                        INSERT INTO horario_museu
-                            (museu_id, hora_inicio)
-                        SELECT id, TIME '10:00:00'
-                        FROM novo_museu
-                        RETURNING id, museu_id
-                    )
-                    SELECT museu_id, id
-                    FROM novo_horario
-                    """;
+			String sql = """
+					WITH novo_museu AS (
+					    INSERT INTO museu
+					        (nome, capacidade_por_horario)
+					    VALUES (?1, 2)
+					    RETURNING id
+					),
+					novo_horario AS (
+					    INSERT INTO horario_museu
+					        (museu_id, hora_inicio)
+					    SELECT id, TIME '10:00:00'
+					    FROM novo_museu
+					    RETURNING id, museu_id
+					)
+					SELECT museu_id, id
+					FROM novo_horario
+					""";
 
-            Object[] resultado = (Object[]) manager
-                    .createNativeQuery(sql)
-                    .setParameter(1, "Museu Teste " + UUID.randomUUID())
-                    .getSingleResult();
+			Object[] resultado = (Object[]) manager.createNativeQuery(sql)
+					.setParameter(1, "Museu Teste " + UUID.randomUUID()).getSingleResult();
 
-            museuId = ((Number) resultado[0]).longValue();
-            horarioId = ((Number) resultado[1]).longValue();
+			museuId = ((Number) resultado[0]).longValue();
+			horarioId = ((Number) resultado[1]).longValue();
 
-            transacao.commit();
+			transacao.commit();
 
-        } catch (RuntimeException e) {
+		} catch (RuntimeException e) {
 
-            if (transacao.isActive()) {
-                transacao.rollback();
-            }
+			if (transacao.isActive()) {
+				transacao.rollback();
+			}
 
-            throw e;
+			throw e;
 
-        } finally {
-            manager.close();
-        }
-    }
-    
-    private boolean tentarConfirmarReserva(
-            DadosVisita visita,
-            DadosVisitante visitante,
-            CyclicBarrier barreira) throws Exception {
+		} finally {
+			manager.close();
+		}
+	}
 
-        DadosConfirmacao confirmacao = new DadosConfirmacao(
-                EMAIL, true, 1, 1L);
+	private boolean tentarConfirmarReserva(DadosVisita visita, DadosVisitante visitante, CyclicBarrier barreira)
+			throws Exception {
 
-        // Aguarda os dois usuários estarem preparados.
-        barreira.await(10, TimeUnit.SECONDS);
+		DadosConfirmacao confirmacao = new DadosConfirmacao(EMAIL, true, 1, 1L);
 
-        try {
+		// Aguarda os dois usuários estarem preparados.
+		barreira.await(10, TimeUnit.SECONDS);
 
-            servico.confirmarAgendamento(
-                    visita,
-                    confirmacao,
-                    List.of(visitante),
-                    UUID.randomUUID());
+		try {
 
-            return true;
+			servico.confirmarAgendamento(visita, confirmacao, List.of(visitante), UUID.randomUUID());
 
-        } catch (IllegalArgumentException e) {
+			return true;
 
-            if ("VAGAS_INSUFICIENTES".equals(e.getMessage())) {
-                return false;
-            }
+		} catch (IllegalArgumentException e) {
 
-            throw e;
-        }
-    }
+			if ("VAGAS_INSUFICIENTES".equals(e.getMessage())) {
+				return false;
+			}
 
-    @Test
-    public void deveGravarAgendamentoComDoisVisitantes() {
+			throw e;
+		}
+	}
 
-        DadosVisita visita = new DadosVisita(
-                museuId,
-                horarioId,
-                dataVisita,
-                HORARIO);
+	@Test
+	public void deveGravarAgendamentoComDoisVisitantes() {
 
-        DadosConfirmacao confirmacao = new DadosConfirmacao(
-                EMAIL,
-                true,
-                2,
-                2L);
+		DadosVisita visita = new DadosVisita(museuId, horarioId, dataVisita, HORARIO);
 
-        List<DadosVisitante> visitantes = List.of(ANA, BRUNO);
+		DadosConfirmacao confirmacao = new DadosConfirmacao(EMAIL, true, 2, 2L);
 
-        UUID codigo = UUID.randomUUID();
+		List<DadosVisitante> visitantes = List.of(ANA, BRUNO);
 
-        UUID codigoRetornado = servico.confirmarAgendamento(
-                visita,
-                confirmacao,
-                visitantes,
-                codigo);
+		UUID codigo = UUID.randomUUID();
 
-        assertEquals(codigo, codigoRetornado);
+		UUID codigoRetornado = servico.confirmarAgendamento(visita, confirmacao, visitantes, codigo);
 
-        EntityManager manager = provider.getEntityManager();
+		assertEquals(codigo, codigoRetornado);
 
-        try {
+		EntityManager manager = provider.getEntityManager();
 
-            Agendamento agendamento = manager.createQuery("""
-                    SELECT a
-                    FROM Agendamento a
-                    WHERE a.codigoConfirmacao = :codigo
-                    """, Agendamento.class)
-                    .setParameter("codigo", codigo)
-                    .getSingleResult();
+		try {
 
-            assertNotNull(agendamento.getId());
+			Agendamento agendamento = manager.createQuery("""
+					SELECT a
+					FROM Agendamento a
+					WHERE a.codigoConfirmacao = :codigo
+					""", Agendamento.class).setParameter("codigo", codigo).getSingleResult();
 
-            assertEquals(EMAIL, agendamento.getEmailResponsavel());
+			assertNotNull(agendamento.getId());
 
-            assertEquals(dataVisita, agendamento.getDataVisita());
+			assertEquals(EMAIL, agendamento.getEmailResponsavel());
 
-            assertEquals(horarioId,
-                    agendamento.getHorarioMuseu().getId());
+			assertEquals(dataVisita, agendamento.getDataVisita());
 
-            assertTrue(agendamento.isTermoAceito());
+			assertEquals(horarioId, agendamento.getHorarioMuseu().getId());
 
-            List<PessoaAgendada> pessoas = manager.createQuery("""
-                    SELECT p
-                    FROM PessoaAgendada p
-                    WHERE p.agendamento.id = :agendamentoId
-                    ORDER BY p.nome
-                    """, PessoaAgendada.class)
-                    .setParameter("agendamentoId", agendamento.getId())
-                    .getResultList();
+			assertTrue(agendamento.isTermoAceito());
 
-            assertEquals(2, pessoas.size());
+			List<PessoaAgendada> pessoas = manager.createQuery("""
+					SELECT p
+					FROM PessoaAgendada p
+					WHERE p.agendamento.id = :agendamentoId
+					ORDER BY p.pessoa.nome
+					""", PessoaAgendada.class).setParameter("agendamentoId", agendamento.getId()).getResultList();
 
-            assertEquals("Ana", pessoas.get(0).getNome());
+			assertEquals(2, pessoas.size());
 
-            assertEquals("52998224725", pessoas.get(0).getCpf());
+			assertEquals("Ana", pessoas.get(0).getNome());
 
-            assertEquals(TipoIngresso.INTEIRO,
-                    pessoas.get(0).getTipoIngresso());
+			assertEquals("52998224725", pessoas.get(0).getCpf());
 
-            assertEquals("Bruno", pessoas.get(1).getNome());
+			assertEquals(TipoIngresso.INTEIRO, pessoas.get(0).getTipoIngresso());
 
-            assertEquals("11144477735", pessoas.get(1).getCpf());
+			assertEquals("Bruno", pessoas.get(1).getNome());
 
-            assertEquals(TipoIngresso.MEIA_ENTRADA,
-                    pessoas.get(1).getTipoIngresso());
+			assertEquals("11144477735", pessoas.get(1).getCpf());
 
-        } finally {
-            manager.close();
-        }
-    }
-    
-    @Test
-    public void deveRejeitarReservaAcimaDaCapacidade() {
+			assertEquals(TipoIngresso.MEIA_ENTRADA, pessoas.get(1).getTipoIngresso());
 
-        DadosVisita visita = new DadosVisita(
-                museuId, horarioId, dataVisita, HORARIO);
+		} finally {
+			manager.close();
+		}
+	}
 
-        DadosConfirmacao confirmacao = new DadosConfirmacao(
-                EMAIL, true, 3, 3L);
+	@Test
+	public void deveRejeitarReservaAcimaDaCapacidade() {
 
-        DadosVisitante carlos = new DadosVisitante(
-                "Carlos",
-                "12345678909",
-                TipoIngresso.INTEIRO);
+		DadosVisita visita = new DadosVisita(museuId, horarioId, dataVisita, HORARIO);
 
-        IllegalArgumentException erro = assertThrows(
-                IllegalArgumentException.class,
-                () -> servico.confirmarAgendamento(
-                        visita,
-                        confirmacao,
-                        List.of(ANA, BRUNO, carlos),
-                        UUID.randomUUID()));
+		DadosConfirmacao confirmacao = new DadosConfirmacao(EMAIL, true, 3, 3L);
 
-        assertEquals("VAGAS_INSUFICIENTES", erro.getMessage());
+		DadosVisitante carlos = new DadosVisitante("Carlos", "12345678909", TipoIngresso.INTEIRO);
 
-        assertEquals(0L, contarAgendamentos());
-        assertEquals(0L, contarVisitantes());
-    }
-    
-    @Test
-    public void deveReconhecerMesmaReservaMesmoComHorarioLotado() {
-        DadosVisita visita = new DadosVisita(
-                museuId, horarioId, dataVisita, HORARIO);
+		IllegalArgumentException erro = assertThrows(IllegalArgumentException.class, () -> servico
+				.confirmarAgendamento(visita, confirmacao, List.of(ANA, BRUNO, carlos), UUID.randomUUID()));
 
-        DadosConfirmacao confirmacao = new DadosConfirmacao(
-                EMAIL, true, 2, 2L);
+		assertEquals("VAGAS_INSUFICIENTES", erro.getMessage());
 
-        UUID codigo = UUID.randomUUID();
+		assertEquals(0L, contarAgendamentos());
+		assertEquals(0L, contarVisitantes());
+	}
 
-        UUID primeiraResposta = servico.confirmarAgendamento(
-                visita, confirmacao, List.of(ANA, BRUNO), codigo);
+	@Test
+	public void deveReconhecerMesmaReservaMesmoComHorarioLotado() {
+		DadosVisita visita = new DadosVisita(museuId, horarioId, dataVisita, HORARIO);
 
-        UUID segundaResposta = servico.confirmarAgendamento(
-                visita, confirmacao, List.of(BRUNO, ANA), codigo);
+		DadosConfirmacao confirmacao = new DadosConfirmacao(EMAIL, true, 2, 2L);
 
-        assertEquals(codigo, primeiraResposta);
-        assertEquals(codigo, segundaResposta);
-        assertEquals(1L, contarAgendamentos());
-        assertEquals(2L, contarVisitantes());
-    }
+		UUID codigo = UUID.randomUUID();
 
-    @Test
-    public void deveRealizarRollbackAoFalharSegundoVisitante() {
+		UUID primeiraResposta = servico.confirmarAgendamento(visita, confirmacao, List.of(ANA, BRUNO), codigo);
 
-        DadosVisita visita = new DadosVisita(
-                museuId, horarioId, dataVisita, HORARIO);
+		UUID segundaResposta = servico.confirmarAgendamento(visita, confirmacao, List.of(BRUNO, ANA), codigo);
 
-        DadosConfirmacao confirmacao = new DadosConfirmacao(
-                EMAIL, true, 2, 2L);
+		assertEquals(codigo, primeiraResposta);
+		assertEquals(codigo, segundaResposta);
+		assertEquals(1L, contarAgendamentos());
+		assertEquals(2L, contarVisitantes());
+	}
 
-        DadosVisitante visitanteInvalido = new DadosVisitante(
-                "Bruno\0Teste",
-                "11144477735",
-                TipoIngresso.MEIA_ENTRADA);
+	@Test
+	public void deveRealizarRollbackAoFalharSegundoVisitante() {
 
-        PersistenceException erro = assertThrows(
-                PersistenceException.class,
-                () -> servico.confirmarAgendamento(
-                        visita,
-                        confirmacao,
-                        List.of(ANA, visitanteInvalido),
-                        UUID.randomUUID()));
+		DadosVisita visita = new DadosVisita(museuId, horarioId, dataVisita, HORARIO);
 
-        assertEquals("22021", obterEstadoSql(erro));
+		DadosConfirmacao confirmacao = new DadosConfirmacao(EMAIL, true, 2, 2L);
 
-        assertEquals(0L, contarAgendamentos());
-        assertEquals(0L, contarVisitantes());
-    }
-    
-    @Test
-    public void devePermitirApenasUmaReservaParaUltimaVaga()
-            throws Exception {
+		DadosVisitante visitanteInvalido = new DadosVisitante("Bruno\0Teste", "11144477735", TipoIngresso.MEIA_ENTRADA);
 
-        DadosVisita visita = new DadosVisita(
-                museuId, horarioId, dataVisita, HORARIO);
+		PersistenceException erro = assertThrows(PersistenceException.class, () -> servico.confirmarAgendamento(visita,
+				confirmacao, List.of(ANA, visitanteInvalido), UUID.randomUUID()));
 
-        DadosConfirmacao confirmacao = new DadosConfirmacao(
-                EMAIL, true, 1, 2L);
+		assertEquals("22021", obterEstadoSql(erro));
 
-        DadosVisitante carlos = new DadosVisitante(
-                "Carlos",
-                "12345678909",
-                TipoIngresso.INTEIRO);
+		assertEquals(0L, contarAgendamentos());
+		assertEquals(0L, contarVisitantes());
+	}
 
-        // Ocupa a primeira vaga.
-        servico.confirmarAgendamento(
-                visita,
-                confirmacao,
-                List.of(ANA),
-                UUID.randomUUID());
+	@Test
+	public void devePermitirApenasUmaReservaParaUltimaVaga() throws Exception {
 
-        assertEquals(1L, contarAgendamentos());
-        assertEquals(1L, contarVisitantes());
+		DadosVisita visita = new DadosVisita(museuId, horarioId, dataVisita, HORARIO);
 
-        // Cria duas threads para simular dois usuários.
-        ExecutorService executor = Executors.newFixedThreadPool(2);
+		DadosConfirmacao confirmacao = new DadosConfirmacao(EMAIL, true, 1, 2L);
 
-        CyclicBarrier barreira = new CyclicBarrier(2);
+		DadosVisitante carlos = new DadosVisitante("Carlos", "12345678909", TipoIngresso.INTEIRO);
 
-        try {
+		// Ocupa a primeira vaga.
+		servico.confirmarAgendamento(visita, confirmacao, List.of(ANA), UUID.randomUUID());
 
-            Future<Boolean> reservaBruno = executor.submit(
-                    () -> tentarConfirmarReserva(
-                            visita, BRUNO, barreira));
+		assertEquals(1L, contarAgendamentos());
+		assertEquals(1L, contarVisitantes());
 
-            Future<Boolean> reservaCarlos = executor.submit(
-                    () -> tentarConfirmarReserva(
-                            visita, carlos, barreira));
+		// Cria duas threads para simular dois usuários.
+		ExecutorService executor = Executors.newFixedThreadPool(2);
 
-            boolean resultadoBruno = reservaBruno.get(
-                    20, TimeUnit.SECONDS);
+		CyclicBarrier barreira = new CyclicBarrier(2);
 
-            boolean resultadoCarlos = reservaCarlos.get(
-                    20, TimeUnit.SECONDS);
+		try {
 
-            // Apenas um dos dois deve conseguir reservar.
-            assertNotEquals(resultadoBruno, resultadoCarlos);
+			Future<Boolean> reservaBruno = executor.submit(() -> tentarConfirmarReserva(visita, BRUNO, barreira));
 
-            // Verifica a quantidade efetivamente gravada no banco.
-            assertEquals(2L, contarAgendamentos());
-            assertEquals(2L, contarVisitantes());
+			Future<Boolean> reservaCarlos = executor.submit(() -> tentarConfirmarReserva(visita, carlos, barreira));
 
-        } finally {
+			boolean resultadoBruno = reservaBruno.get(20, TimeUnit.SECONDS);
 
-            executor.shutdownNow();
+			boolean resultadoCarlos = reservaCarlos.get(20, TimeUnit.SECONDS);
 
-            assertTrue(executor.awaitTermination(
-                    10, TimeUnit.SECONDS));
-        }
-    }
-    
-    @Test
-    public void deveRejeitarMesmoCodigoParaOutroVisitante() {
-        DadosVisita visita = new DadosVisita(
-                museuId, horarioId, dataVisita, HORARIO);
+			// Apenas um dos dois deve conseguir reservar.
+			assertNotEquals(resultadoBruno, resultadoCarlos);
 
-        DadosConfirmacao confirmacao = new DadosConfirmacao(
-                EMAIL, true, 1, 2L);
+			// Verifica a quantidade efetivamente gravada no banco.
+			assertEquals(2L, contarAgendamentos());
+			assertEquals(2L, contarVisitantes());
 
-        UUID codigo = UUID.randomUUID();
+		} finally {
 
-        servico.confirmarAgendamento(visita, confirmacao, List.of(ANA), codigo);
+			executor.shutdownNow();
 
-        IllegalArgumentException erro = assertThrows(
-                IllegalArgumentException.class,
-                () -> servico.confirmarAgendamento(
-                        visita, confirmacao, List.of(BRUNO), codigo));
+			assertTrue(executor.awaitTermination(10, TimeUnit.SECONDS));
+		}
+	}
 
-        assertEquals("Este código já pertence a outra solicitação de reserva.",
-                erro.getMessage());
-        assertEquals(1L, contarAgendamentos());
-        assertEquals(1L, contarVisitantes());
-    }
-    
-    @AfterEach
-    public void finalizarTeste() {
+	@Test
+	public void deveRejeitarMesmoCodigoParaOutroVisitante() {
+		DadosVisita visita = new DadosVisita(museuId, horarioId, dataVisita, HORARIO);
 
-        if (provider == null) {
-            return;
-        }
+		DadosConfirmacao confirmacao = new DadosConfirmacao(EMAIL, true, 1, 2L);
 
-        try {
+		UUID codigo = UUID.randomUUID();
 
-            if (museuId != null && horarioId != null) {
-                removerDadosDeTeste();
-            }
+		servico.confirmarAgendamento(visita, confirmacao, List.of(ANA), codigo);
 
-        } finally {
-            provider.encerrar();
-        }
-    }
+		IllegalArgumentException erro = assertThrows(IllegalArgumentException.class,
+				() -> servico.confirmarAgendamento(visita, confirmacao, List.of(BRUNO), codigo));
 
-    private void removerDadosDeTeste() {
+		assertEquals("Este código já pertence a outra solicitação de reserva.", erro.getMessage());
+		assertEquals(1L, contarAgendamentos());
+		assertEquals(1L, contarVisitantes());
+	}
 
-        EntityManager manager = provider.getEntityManager();
-        EntityTransaction transacao = manager.getTransaction();
+	@Test
+	public void devePermitirMesmaPessoaEmAgendamentosDiferentes() {
 
-        try {
+		DadosVisita visita = new DadosVisita(museuId, horarioId, dataVisita, HORARIO);
 
-            transacao.begin();
+		DadosConfirmacao confirmacao = new DadosConfirmacao(EMAIL, true, 1, 2L);
 
-            manager.createNativeQuery("""
-                    DELETE FROM agendamento
-                    WHERE horario_museu_id = ?1
-                    """)
-                    .setParameter(1, horarioId)
-                    .executeUpdate();
+		DadosVisitante anaEmMaiusculas = new DadosVisitante("ANA", ANA.cpf(), ANA.tipoIngresso());
 
-            manager.createNativeQuery("""
-                    DELETE FROM horario_museu
-                    WHERE id = ?1 AND museu_id = ?2
-                    """)
-                    .setParameter(1, horarioId)
-                    .setParameter(2, museuId)
-                    .executeUpdate();
+		UUID primeiraReserva = servico.confirmarAgendamento(visita, confirmacao, List.of(ANA), UUID.randomUUID());
 
-            manager.createNativeQuery("""
-                    DELETE FROM museu
-                    WHERE id = ?1
-                    """)
-                    .setParameter(1, museuId)
-                    .executeUpdate();
+		UUID segundaReserva = servico.confirmarAgendamento(visita, confirmacao, List.of(anaEmMaiusculas),
+				UUID.randomUUID());
 
-            transacao.commit();
+		assertNotEquals(primeiraReserva, segundaReserva);
+		assertEquals(2L, contarAgendamentos());
+		assertEquals(2L, contarVisitantes());
+	}
 
-        } catch (RuntimeException e) {
+	@Test
+	public void deveRejeitarCpfCadastradoComOutroNome() {
+		
+		DadosVisita visita = new DadosVisita(museuId, horarioId, dataVisita, HORARIO);
 
-            if (transacao.isActive()) {
-                transacao.rollback();
-            }
+		DadosConfirmacao confirmacao = new DadosConfirmacao(EMAIL, true, 1, 2L);
 
-            throw e;
+		servico.confirmarAgendamento(visita, confirmacao, List.of(ANA), UUID.randomUUID());
 
-        } finally {
-            manager.close();
-        }
-    }
-    
-    @Test
-    public void deveAtualizarOcupacaoAposConfirmacao() {
+		DadosVisitante outroVisitante = new DadosVisitante("Andre", ANA.cpf(), ANA.tipoIngresso());
 
-        DadosVisita visita = new DadosVisita(
-                museuId,
-                horarioId,
-                dataVisita,
-                HORARIO);
+		IllegalArgumentException erro = assertThrows(IllegalArgumentException.class,
+				() -> servico.confirmarAgendamento(visita, confirmacao, List.of(outroVisitante), UUID.randomUUID()));
 
-        DadosConfirmacao confirmacao = new DadosConfirmacao(
-                EMAIL,
-                true,
-                2,
-                2L);
+		assertEquals("CPF_COM_OUTRO_NOME", erro.getMessage());
+		assertEquals(1L, contarAgendamentos());
+		assertEquals(1L, contarVisitantes());
+	}
 
-        EntityManager manager = provider.getEntityManager();
+	@AfterEach
+	public void finalizarTeste() {
 
-        try {
+		if (provider == null) {
+			return;
+		}
 
-            PessoaAgendadaDAO dao = new PessoaAgendadaDAO(manager);
+		try {
 
-            long ocupacaoInicial = dao.contarPorHorarioEData(
-                    horarioId, dataVisita);
+			if (museuId != null && horarioId != null) {
+				removerDadosDeTeste();
+			}
 
-            assertEquals(0L, ocupacaoInicial);
+		} finally {
+			provider.encerrar();
+		}
+	}
 
-            servico.confirmarAgendamento(
-                    visita,
-                    confirmacao,
-                    List.of(ANA, BRUNO),
-                    UUID.randomUUID());
+	private void removerDadosDeTeste() {
 
-            long ocupacaoFinal = dao.contarPorHorarioEData(
-                    horarioId, dataVisita);
+		EntityManager manager = provider.getEntityManager();
+		EntityTransaction transacao = manager.getTransaction();
 
-            assertEquals(2L, ocupacaoFinal);
+		try {
 
-        } finally {
-            manager.close();
-        }
-    }
-    
-    private long contarAgendamentos() {
+			transacao.begin();
 
-        EntityManager manager = provider.getEntityManager();
+			manager.createNativeQuery("""
+					DELETE FROM agendamento
+					WHERE horario_museu_id = ?1
+					""").setParameter(1, horarioId).executeUpdate();
 
-        try {
+			manager.createNativeQuery("""
+					DELETE FROM horario_museu
+					WHERE id = ?1 AND museu_id = ?2
+					""").setParameter(1, horarioId).setParameter(2, museuId).executeUpdate();
 
-            return manager.createQuery("""
-                    SELECT COUNT(a)
-                    FROM Agendamento a
-                    WHERE a.horarioMuseu.id = :horarioId
-                      AND a.dataVisita = :dataVisita
-                    """, Long.class)
-                    .setParameter("horarioId", horarioId)
-                    .setParameter("dataVisita", dataVisita)
-                    .getSingleResult();
+			manager.createNativeQuery("""
+					DELETE FROM museu
+					WHERE id = ?1
+					""").setParameter(1, museuId).executeUpdate();
 
-        } finally {
-            manager.close();
-        }
-    }
+			transacao.commit();
 
-    private long contarVisitantes() {
+		} catch (RuntimeException e) {
 
-        EntityManager manager = provider.getEntityManager();
+			if (transacao.isActive()) {
+				transacao.rollback();
+			}
 
-        try {
+			throw e;
 
-            PessoaAgendadaDAO dao = new PessoaAgendadaDAO(manager);
+		} finally {
+			manager.close();
+		}
+	}
 
-            return dao.contarPorHorarioEData(
-                    horarioId, dataVisita);
+	@Test
+	public void deveAtualizarOcupacaoAposConfirmacao() {
 
-        } finally {
-            manager.close();
-        }
-    }
-    
-    private String obterEstadoSql(Throwable erro) {
+		DadosVisita visita = new DadosVisita(museuId, horarioId, dataVisita, HORARIO);
 
-        while (erro != null) {
+		DadosConfirmacao confirmacao = new DadosConfirmacao(EMAIL, true, 2, 2L);
 
-            if (erro instanceof SQLException sqlException) {
-                return sqlException.getSQLState();
-            }
+		EntityManager manager = provider.getEntityManager();
 
-            erro = erro.getCause();
-        }
+		try {
 
-        return null;
-    }
+			PessoaAgendadaDAO dao = new PessoaAgendadaDAO(manager);
 
-}//class AgendamentoServicoIT.
+			long ocupacaoInicial = dao.contarPorHorarioEData(horarioId, dataVisita);
+
+			assertEquals(0L, ocupacaoInicial);
+
+			servico.confirmarAgendamento(visita, confirmacao, List.of(ANA, BRUNO), UUID.randomUUID());
+
+			long ocupacaoFinal = dao.contarPorHorarioEData(horarioId, dataVisita);
+
+			assertEquals(2L, ocupacaoFinal);
+
+		} finally {
+			manager.close();
+		}
+	}
+
+	private long contarAgendamentos() {
+
+		EntityManager manager = provider.getEntityManager();
+
+		try {
+
+			return manager.createQuery("""
+					SELECT COUNT(a)
+					FROM Agendamento a
+					WHERE a.horarioMuseu.id = :horarioId
+					  AND a.dataVisita = :dataVisita
+					""", Long.class).setParameter("horarioId", horarioId).setParameter("dataVisita", dataVisita)
+					.getSingleResult();
+
+		} finally {
+			manager.close();
+		}
+	}
+
+	private long contarVisitantes() {
+
+		EntityManager manager = provider.getEntityManager();
+
+		try {
+
+			PessoaAgendadaDAO dao = new PessoaAgendadaDAO(manager);
+
+			return dao.contarPorHorarioEData(horarioId, dataVisita);
+
+		} finally {
+			manager.close();
+		}
+	}
+
+	private String obterEstadoSql(Throwable erro) {
+
+		while (erro != null) {
+
+			if (erro instanceof SQLException sqlException) {
+				return sqlException.getSQLState();
+			}
+
+			erro = erro.getCause();
+		}
+
+		return null;
+	}
+
+}// class AgendamentoServicoIT.

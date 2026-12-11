@@ -19,6 +19,7 @@ import museu.dto.DadosVisita;
 import museu.dto.DadosVisitante;
 import museu.modelo.Agendamento;
 import museu.modelo.HorarioMuseu;
+import museu.modelo.Pessoa;
 import museu.modelo.PessoaAgendada;
 import museu.util.JPAProvider;
 import museu.validacao.AgendamentoValidacao;
@@ -28,7 +29,7 @@ import museu.validacao.PessoaAgendadaValidacao;
 
 @ApplicationScoped
 public class AgendamentoServico {
-	
+
 	private JPAProvider provider;
 
 	public AgendamentoServico() {
@@ -36,259 +37,231 @@ public class AgendamentoServico {
 
 	@Inject
 	public AgendamentoServico(JPAProvider provider) {
-	    this.provider = provider;
+		this.provider = provider;
 	}
 
-    public enum ResultadoGrupo {
+	public enum ResultadoGrupo {
 
-        VALIDO,
-        GRUPO_VAZIO,
-        NOME_INVALIDO,
-        CPF_INVALIDO,
-        CPF_REPETIDO,
-        INGRESSO_INVALIDO
+		VALIDO, GRUPO_VAZIO, NOME_INVALIDO, CPF_INVALIDO, CPF_REPETIDO, INGRESSO_INVALIDO
 
-    }//enum ResultadoGrupo.
+	}// enum ResultadoGrupo.
 
-    public ResultadoGrupo validarGrupo(List<DadosVisitante> visitantes) {
+	public ResultadoGrupo validarGrupo(List<DadosVisitante> visitantes) {
 
-        if (visitantes == null || visitantes.isEmpty()) {
-            return ResultadoGrupo.GRUPO_VAZIO;
-        }
+		if (visitantes == null || visitantes.isEmpty()) {
+			return ResultadoGrupo.GRUPO_VAZIO;
+		}
 
-        Set<String> cpfs = new HashSet<>();
+		Set<String> cpfs = new HashSet<>();
 
-        for (DadosVisitante visitante : visitantes) {
+		for (DadosVisitante visitante : visitantes) {
 
-            if (visitante == null ||
-                    !PessoaAgendadaValidacao.nomeValido(visitante.nome())) {
+			if (visitante == null || !PessoaAgendadaValidacao.nomeValido(visitante.nome())) {
 
-                return ResultadoGrupo.NOME_INVALIDO;
-            }
+				return ResultadoGrupo.NOME_INVALIDO;
+			}
 
-            if (!PessoaAgendadaValidacao.cpfValido(visitante.cpf())) {
-                return ResultadoGrupo.CPF_INVALIDO;
-            }
+			if (!PessoaAgendadaValidacao.cpfValido(visitante.cpf())) {
+				return ResultadoGrupo.CPF_INVALIDO;
+			}
 
-            String cpf = PessoaAgendadaValidacao.normalizarCpf(
-                    visitante.cpf());
+			String cpf = PessoaAgendadaValidacao.normalizarCpf(visitante.cpf());
 
-            if (!cpfs.add(cpf)) {
-                return ResultadoGrupo.CPF_REPETIDO;
-            }
+			if (!cpfs.add(cpf)) {
+				return ResultadoGrupo.CPF_REPETIDO;
+			}
 
-            if (!PessoaAgendadaValidacao.tipoIngressoValido(
-                    visitante.tipoIngresso())) {
+			if (!PessoaAgendadaValidacao.tipoIngressoValido(visitante.tipoIngresso())) {
 
-                return ResultadoGrupo.INGRESSO_INVALIDO;
-            }
-        }
+				return ResultadoGrupo.INGRESSO_INVALIDO;
+			}
+		}
 
-        return ResultadoGrupo.VALIDO;
-    }
-    
-    public UUID confirmarAgendamento(DadosVisita visita, DadosConfirmacao confirmacao,
-            List<DadosVisitante> visitantes,
-            UUID codigoConfirmacao) {
+		return ResultadoGrupo.VALIDO;
+	}
 
-        List<DadosVisitante> grupo = visitantes == null
-                ? List.of()
-                : new ArrayList<>(visitantes);
+	public UUID confirmarAgendamento(DadosVisita visita, DadosConfirmacao confirmacao, List<DadosVisitante> visitantes,
+			UUID codigoConfirmacao) {
 
-        ResultadoGrupo resultadoGrupo = validarGrupo(grupo);
+		List<DadosVisitante> grupo = visitantes == null ? List.of() : new ArrayList<>(visitantes);
 
-        if (resultadoGrupo != ResultadoGrupo.VALIDO) {
-            throw new IllegalArgumentException(resultadoGrupo.name());
-        }
+		ResultadoGrupo resultadoGrupo = validarGrupo(grupo);
 
-        if (visita == null || visita.museuId() == null ||
-                visita.horarioId() == null ||
-                visita.dataVisita() == null ||
-                visita.horaInicio() == null) {
+		if (resultadoGrupo != ResultadoGrupo.VALIDO) {
+			throw new IllegalArgumentException(resultadoGrupo.name());
+		}
 
-            throw new IllegalArgumentException(
-                    "Selecione os dados da visita.");
-        }
+		if (visita == null || visita.museuId() == null || visita.horarioId() == null || visita.dataVisita() == null
+				|| visita.horaInicio() == null) {
 
-        if (confirmacao == null || codigoConfirmacao == null) {
-            throw new IllegalArgumentException(
-                    "Dados de confirmação incompletos.");
-        }
+			throw new IllegalArgumentException("Selecione os dados da visita.");
+		}
 
-        EntityManager manager = provider.getEntityManager();
+		if (confirmacao == null || codigoConfirmacao == null) {
+			throw new IllegalArgumentException("Dados de confirmação incompletos.");
+		}
 
-        try {
+		EntityManager manager = provider.getEntityManager();
 
-            EntityTransaction transacao = manager.getTransaction();
+		try {
 
-            try {
+			EntityTransaction transacao = manager.getTransaction();
 
-                transacao.begin();
+			try {
 
-                HorarioMuseuDAO horarioDAO = new HorarioMuseuDAO(manager);
+				transacao.begin();
 
-                HorarioMuseu horario = horarioDAO.buscarParaConfirmacao(visita.horarioId());
+				HorarioMuseuDAO horarioDAO = new HorarioMuseuDAO(manager);
 
-                if (horario == null ||
-                        !horario.getMuseu().getId().equals(visita.museuId()) ||
-                        !horario.getHoraInicio().equals(visita.horaInicio())) {
+				HorarioMuseu horario = horarioDAO.buscarParaConfirmacao(visita.horarioId());
 
-                    throw new IllegalArgumentException(
-                            "Horário inválido para esta visita.");
-                }
-                
-                List<Agendamento> existentes = manager.createQuery("""
-                        SELECT a
-                        FROM Agendamento a
-                        WHERE a.codigoConfirmacao = :codigo
-                        """, Agendamento.class)
-                        .setParameter("codigo", codigoConfirmacao)
-                        .getResultList();
-
-                if (!existentes.isEmpty()) {
-                    Agendamento existente = existentes.get(0);
+				if (horario == null || !horario.getMuseu().getId().equals(visita.museuId())
+						|| !horario.getHoraInicio().equals(visita.horaInicio())) {
 
-                    if (!mesmosDadosDaReserva(existente, visita, confirmacao)
-                            || !mesmosVisitantes(manager, existente.getId(), grupo)) {
-                        throw new IllegalArgumentException(
-                                "Este código já pertence a outra solicitação de reserva.");
-                    }
+					throw new IllegalArgumentException("Horário inválido para esta visita.");
+				}
 
-                    transacao.commit();
-                    return existente.getCodigoConfirmacao();
-                }
-
-                PessoaAgendadaDAO pessoaDAO =
-                        new PessoaAgendadaDAO(manager);
-
-                long ocupadas = pessoaDAO.contarPorHorarioEData(
-                        horario.getId(), visita.dataVisita());
-
-                long disponiveis =
-                        AgendamentoValidacao.calcularVagasDisponiveis(
-                                horario.getMuseu().getCapacidadePorHorario(),
-                                ocupadas);
-
-                DadosConfirmacao dadosAtualizados = new DadosConfirmacao(
-                        confirmacao.email(),
-                        confirmacao.termoAceito(),
-                        grupo.size(),
-                        disponiveis);
-
-                ResultadoConfirmacao resultado =
-                        ConfirmacaoValidacao.verificarConfirmacao(
-                                visita, dadosAtualizados);
-
-                if (resultado != ResultadoConfirmacao.PERMITIDA) {
-                    throw new IllegalArgumentException(resultado.name());
-                }
-
-                Agendamento agendamento = new Agendamento(
-                        horario,
-                        visita.dataVisita(),
-                        confirmacao.email(),
-                        confirmacao.termoAceito(),
-                        codigoConfirmacao);
-
-                DaoGenerico<Agendamento> agendamentoDAO =
-                        new DaoGenerico<>(manager, Agendamento.class);
-
-                agendamentoDAO.adicionar(agendamento);
-
-                for (DadosVisitante visitante : grupo) {
-
-                    PessoaAgendada pessoa = new PessoaAgendada(
-                            agendamento,
-                            visitante.nome(),
-                            PessoaAgendadaValidacao.normalizarCpf(
-                                    visitante.cpf()),
-                            visitante.tipoIngresso());
-
-                    pessoaDAO.adicionar(pessoa);
-                }
-
-                transacao.commit();
-
-                return agendamento.getCodigoConfirmacao();
-
-            } catch (RuntimeException e) {
-
-                if (transacao.isActive()) {
-
-                    try {
-                        transacao.rollback();
-
-                    } catch (RuntimeException erroRollback) {
-                        e.addSuppressed(erroRollback);
-                    }
-                }
-
-                throw e;
-            }
-
-        } finally {
-            manager.close();
-        }
-    }
-    
-    private boolean mesmosDadosDaReserva(
-            Agendamento existente, DadosVisita visita, DadosConfirmacao confirmacao) {
-
-        HorarioMuseu horario = existente.getHorarioMuseu();
-
-        DadosVisita visitaGravada = new DadosVisita(
-                horario.getMuseu().getId(),
-                horario.getId(),
-                existente.getDataVisita(),
-                horario.getHoraInicio());
-
-        if (!visitaGravada.equals(visita)) {
-            return false;
-        }
-
-        String email = confirmacao.email();
-
-        if (email == null || !existente.getEmailResponsavel().equals(email.strip())) {
-            return false;
-        }
-
-        return existente.isTermoAceito() == confirmacao.termoAceito();
-    }
-    
-    private boolean mesmosVisitantes(
-            EntityManager manager, Long agendamentoId, List<DadosVisitante> grupo) {
-
-        List<PessoaAgendada> pessoasGravadas = manager.createQuery("""
-                SELECT p
-                FROM PessoaAgendada p
-                WHERE p.agendamento.id = :id
-                """, PessoaAgendada.class)
-                .setParameter("id", agendamentoId)
-                .getResultList();
-
-        if (pessoasGravadas.size() != grupo.size()) {
-            return false;
-        }
-
-        Set<DadosVisitante> gravados = new HashSet<>();
-
-        for (PessoaAgendada pessoa : pessoasGravadas) {
-            gravados.add(new DadosVisitante(
-                    pessoa.getNome(), pessoa.getCpf(), pessoa.getTipoIngresso()));
-        }
-
-        for (DadosVisitante visitante : grupo) {
-            DadosVisitante normalizado = new DadosVisitante(
-                    visitante.nome().strip(),
-                    PessoaAgendadaValidacao.normalizarCpf(visitante.cpf()),
-                    visitante.tipoIngresso());
-
-            if (!gravados.contains(normalizado)) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-}//class AgendamentoServico.
+				List<Agendamento> existentes = manager.createQuery("""
+						SELECT a
+						FROM Agendamento a
+						WHERE a.codigoConfirmacao = :codigo
+						""", Agendamento.class).setParameter("codigo", codigoConfirmacao).getResultList();
+
+				if (!existentes.isEmpty()) {
+					Agendamento existente = existentes.get(0);
+
+					if (!mesmosDadosDaReserva(existente, visita, confirmacao)
+							|| !mesmosVisitantes(manager, existente.getId(), grupo)) {
+						throw new IllegalArgumentException("Este código já pertence a outra solicitação de reserva.");
+					}
+
+					transacao.commit();
+					return existente.getCodigoConfirmacao();
+				}
+
+				PessoaAgendadaDAO pessoaDAO = new PessoaAgendadaDAO(manager);
+
+				long ocupadas = pessoaDAO.contarPorHorarioEData(horario.getId(), visita.dataVisita());
+
+				long disponiveis = AgendamentoValidacao
+						.calcularVagasDisponiveis(horario.getMuseu().getCapacidadePorHorario(), ocupadas);
+
+				DadosConfirmacao dadosAtualizados = new DadosConfirmacao(confirmacao.email(), confirmacao.termoAceito(),
+						grupo.size(), disponiveis);
+
+				ResultadoConfirmacao resultado = ConfirmacaoValidacao.verificarConfirmacao(visita, dadosAtualizados);
+
+				if (resultado != ResultadoConfirmacao.PERMITIDA) {
+					throw new IllegalArgumentException(resultado.name());
+				}
+
+				Agendamento agendamento = new Agendamento(horario, visita.dataVisita(), confirmacao.email(),
+						confirmacao.termoAceito(), codigoConfirmacao);
+
+				DaoGenerico<Agendamento> agendamentoDAO = new DaoGenerico<>(manager, Agendamento.class);
+
+				agendamentoDAO.adicionar(agendamento);
+
+				for (DadosVisitante visitante : grupo) {
+					Pessoa pessoa = buscarOuCadastrarPessoa(manager, visitante);
+
+					PessoaAgendada participacao = new PessoaAgendada(agendamento, pessoa, visitante.tipoIngresso());
+
+					pessoaDAO.adicionar(participacao);
+				}
+
+				transacao.commit();
+
+				return agendamento.getCodigoConfirmacao();
+
+			} catch (RuntimeException e) {
+
+				if (transacao.isActive()) {
+
+					try {
+						transacao.rollback();
+
+					} catch (RuntimeException erroRollback) {
+						e.addSuppressed(erroRollback);
+					}
+				}
+
+				throw e;
+			}
+
+		} finally {
+			manager.close();
+		}
+	}
+
+	private Pessoa buscarOuCadastrarPessoa(EntityManager manager, DadosVisitante visitante) {
+		String cpf = PessoaAgendadaValidacao.normalizarCpf(visitante.cpf());
+		String nome = visitante.nome().strip();
+
+		manager.createNativeQuery("""
+				INSERT INTO pessoa (cpf, nome)
+				VALUES (?1, ?2)
+				ON CONFLICT (cpf) DO NOTHING
+				""").setParameter(1, cpf).setParameter(2, nome).executeUpdate();
+
+		Pessoa pessoa = manager.find(Pessoa.class, cpf);
+
+		if (!pessoa.getNome().equalsIgnoreCase(nome)) {
+			throw new IllegalArgumentException("CPF_COM_OUTRO_NOME");
+		}
+
+		return pessoa;
+	}
+
+	private boolean mesmosDadosDaReserva(Agendamento existente, DadosVisita visita, DadosConfirmacao confirmacao) {
+
+		HorarioMuseu horario = existente.getHorarioMuseu();
+
+		DadosVisita visitaGravada = new DadosVisita(horario.getMuseu().getId(), horario.getId(),
+				existente.getDataVisita(), horario.getHoraInicio());
+
+		if (!visitaGravada.equals(visita)) {
+			return false;
+		}
+
+		String email = confirmacao.email();
+
+		if (email == null || !existente.getEmailResponsavel().equals(email.strip())) {
+			return false;
+		}
+
+		return existente.isTermoAceito() == confirmacao.termoAceito();
+	}
+
+	private boolean mesmosVisitantes(EntityManager manager, Long agendamentoId, List<DadosVisitante> grupo) {
+
+		List<PessoaAgendada> pessoasGravadas = manager.createQuery("""
+				SELECT p
+				FROM PessoaAgendada p
+				WHERE p.agendamento.id = :id
+				""", PessoaAgendada.class).setParameter("id", agendamentoId).getResultList();
+
+		if (pessoasGravadas.size() != grupo.size()) {
+			return false;
+		}
+
+		Set<DadosVisitante> gravados = new HashSet<>();
+
+		for (PessoaAgendada pessoa : pessoasGravadas) {
+			gravados.add(new DadosVisitante(pessoa.getNome().toUpperCase(), pessoa.getCpf(), pessoa.getTipoIngresso()));
+		}
+
+		for (DadosVisitante visitante : grupo) {
+
+			DadosVisitante normalizado = new DadosVisitante(visitante.nome().strip().toUpperCase(),
+					PessoaAgendadaValidacao.normalizarCpf(visitante.cpf()), visitante.tipoIngresso());
+
+			if (!gravados.contains(normalizado)) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+}// class AgendamentoServico.
