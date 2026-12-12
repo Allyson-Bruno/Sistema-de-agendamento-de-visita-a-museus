@@ -16,6 +16,7 @@ import javax.mail.MessagingException;
 import javax.persistence.PersistenceException;
 
 import museu.dto.DadosComprovante;
+import museu.dto.DadosVisitante;
 import museu.dto.ParticipanteCancelamento;
 import museu.servico.AgendamentoServico;
 import museu.servico.EmailServico;
@@ -70,7 +71,13 @@ public class CancelamentoBean implements Serializable {
 			return;
 		}
 
-		participantes.addAll(agendamentoServico.buscarParticipantesParaCancelamento(codigo, emailInformado));
+		try {
+			participantes.addAll(agendamentoServico.buscarParticipantesParaCancelamento(codigo, emailInformado));
+		} catch (PersistenceException e) {
+			LOGGER.log(Level.WARNING, "Falha ao consultar reserva para cancelamento.", e);
+			avisar("Não foi possível consultar a reserva. Tente novamente.");
+			return;
+		}
 
 		if (participantes.isEmpty()) {
 			avisar("Nenhuma reserva encontrada para o código e o e-mail informados.");
@@ -98,7 +105,9 @@ public class CancelamentoBean implements Serializable {
 
 			resultado = agendamentoServico.cancelarParticipante(codigoLocalizado, emailLocalizado, participacaoId);
 
-			participantes.removeIf(participante -> participacaoId.equals(participante.participacaoId()));
+			List<String> cpfsRestantes = resultado.visitantes().stream().map(DadosVisitante::cpf).toList();
+
+			participantes.removeIf(participante -> !cpfsRestantes.contains(participante.cpf()));
 
 		} catch (IllegalArgumentException e) {
 			participantes.clear();

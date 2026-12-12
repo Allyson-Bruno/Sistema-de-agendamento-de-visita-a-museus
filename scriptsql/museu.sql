@@ -1,4 +1,3 @@
-
 CREATE TABLE museu (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     nome VARCHAR(120) NOT NULL,
@@ -43,10 +42,17 @@ CREATE TABLE agendamento (
         CHECK (termo_aceito = TRUE)
 );
 
+CREATE TABLE pessoa (
+    cpf VARCHAR(11) PRIMARY KEY,
+    nome VARCHAR(120) NOT NULL,
+
+    CONSTRAINT ck_pessoa_cpf_formato
+        CHECK (cpf ~ '^[0-9]{11}$')
+);
+
 CREATE TABLE pessoa_agendada (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     agendamento_id BIGINT NOT NULL,
-    nome VARCHAR(120) NOT NULL,
     cpf VARCHAR(11) NOT NULL,
     tipo_ingresso VARCHAR(30) NOT NULL,
 
@@ -54,8 +60,11 @@ CREATE TABLE pessoa_agendada (
         FOREIGN KEY (agendamento_id) REFERENCES agendamento (id)
         ON DELETE CASCADE,
 
-    CONSTRAINT ck_pessoa_cpf_formato
-        CHECK (cpf ~ '^[0-9]{11}$'),
+    CONSTRAINT fk_pessoa_agendada_pessoa
+        FOREIGN KEY (cpf) REFERENCES pessoa (cpf),
+
+    CONSTRAINT uq_pessoa_agendada_grupo_cpf
+        UNIQUE (agendamento_id, cpf),
 
     CONSTRAINT ck_pessoa_tipo_ingresso
         CHECK (tipo_ingresso IN (
