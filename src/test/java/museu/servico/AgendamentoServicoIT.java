@@ -28,6 +28,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import museu.dao.PessoaAgendadaDAO;
+import museu.dto.DadosComprovante;
 import museu.dto.DadosConfirmacao;
 import museu.dto.DadosVisita;
 import museu.dto.DadosVisitante;
@@ -42,6 +43,7 @@ public class AgendamentoServicoIT {
 	private AgendamentoServico servico;
 
 	private Long museuId;
+	private String nomeMuseu;
 	private Long horarioId;
 
 	private LocalDate dataVisita;
@@ -94,8 +96,9 @@ public class AgendamentoServicoIT {
 					FROM novo_horario
 					""";
 
-			Object[] resultado = (Object[]) manager.createNativeQuery(sql)
-					.setParameter(1, "Museu Teste " + UUID.randomUUID()).getSingleResult();
+			nomeMuseu = "Museu Teste " + UUID.randomUUID();
+
+			Object[] resultado = (Object[]) manager.createNativeQuery(sql).setParameter(1, nomeMuseu).getSingleResult();
 
 			museuId = ((Number) resultado[0]).longValue();
 			horarioId = ((Number) resultado[1]).longValue();
@@ -338,7 +341,7 @@ public class AgendamentoServicoIT {
 
 	@Test
 	public void deveRejeitarCpfCadastradoComOutroNome() {
-		
+
 		DadosVisita visita = new DadosVisita(museuId, horarioId, dataVisita, HORARIO);
 
 		DadosConfirmacao confirmacao = new DadosConfirmacao(EMAIL, true, 1, 2L);
@@ -353,6 +356,35 @@ public class AgendamentoServicoIT {
 		assertEquals("CPF_COM_OUTRO_NOME", erro.getMessage());
 		assertEquals(1L, contarAgendamentos());
 		assertEquals(1L, contarVisitantes());
+	}
+
+	@Test
+	public void deveBuscarComprovanteComDoisVisitantes() {
+		DadosVisita visita = new DadosVisita(museuId, horarioId, dataVisita, HORARIO);
+
+		DadosConfirmacao confirmacao = new DadosConfirmacao(EMAIL, true, 2, 2L);
+
+		List<DadosVisitante> grupo = List.of(ANA, BRUNO);
+
+		UUID codigo = servico.confirmarAgendamento(visita, confirmacao, grupo, UUID.randomUUID());
+
+		DadosComprovante comprovante = servico.buscarComprovante(codigo)
+				.orElseThrow(() -> new AssertionError("O comprovante da reserva confirmada deveria existir."));
+
+		assertEquals(codigo, comprovante.codigoConfirmacao());
+		assertEquals(EMAIL, comprovante.emailResponsavel());
+		assertEquals(nomeMuseu, comprovante.nomeMuseu());
+		assertEquals(dataVisita, comprovante.dataVisita());
+		assertEquals(HORARIO, comprovante.horaInicio());
+		assertEquals(2, comprovante.totalVisitantes());
+		assertEquals(grupo, comprovante.visitantes());
+	}
+
+	@Test
+	public void deveRetornarVazioParaCodigoDeComprovanteInexistente() {
+		UUID codigoSemReserva = UUID.randomUUID();
+
+		assertTrue(servico.buscarComprovante(codigoSemReserva).isEmpty());
 	}
 
 	@AfterEach

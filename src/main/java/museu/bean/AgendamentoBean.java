@@ -18,12 +18,14 @@ import javax.faces.model.SelectItem;
 import javax.faces.view.ViewScoped;
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.mail.MessagingException;
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceException;
 
 import museu.dao.DaoGenerico;
 import museu.dao.HorarioMuseuDAO;
 import museu.dao.PessoaAgendadaDAO;
+import museu.dto.DadosComprovante;
 import museu.dto.DadosConfirmacao;
 import museu.dto.DadosVisita;
 import museu.dto.DadosVisitante;
@@ -31,6 +33,8 @@ import museu.modelo.HorarioMuseu;
 import museu.modelo.Museu;
 import museu.modelo.TipoIngresso;
 import museu.servico.AgendamentoServico;
+import museu.servico.EmailServico;
+import museu.servico.MensagemComprovante;
 import museu.util.JPAProvider;
 import museu.validacao.AgendamentoValidacao;
 import museu.validacao.GrupoValidacao;
@@ -65,6 +69,9 @@ public class AgendamentoBean implements Serializable {
 
 	@Inject
 	private AgendamentoServico agendamentoServico;
+
+	@Inject
+	private EmailServico emailServico;
 
 	private static final Logger LOGGER = Logger.getLogger(AgendamentoBean.class.getName());
 
@@ -287,8 +294,11 @@ public class AgendamentoBean implements Serializable {
 				vagasDisponiveis);
 
 		try {
+			
 			codigoConfirmado = agendamentoServico.confirmarAgendamento(visita, confirmacao, visitantes,
 					codigoSolicitacao);
+			
+			enviarComprovante(codigoConfirmado);
 
 			FacesContext contexto = FacesContext.getCurrentInstance();
 			contexto.getPartialViewContext().getRenderIds().clear();
@@ -307,28 +317,49 @@ public class AgendamentoBean implements Serializable {
 		}
 	}
 
+	private void enviarComprovante(UUID codigo) {
+		
+		try {
+			
+			DadosComprovante comprovante = agendamentoServico.buscarComprovante(codigo)
+					.orElseThrow(() -> new IllegalStateException("Comprovante não encontrado após a confirmação."));
+
+			MensagemComprovante mensagem = new MensagemComprovante();
+
+			emailServico.enviar(comprovante.emailResponsavel(), mensagem.assunto(), mensagem.montarCorpo(comprovante));
+
+			exibirMensagem(FacesMessage.SEVERITY_INFO, "Comprovante enviado para o e-mail do responsável.");
+
+		} catch (MessagingException | RuntimeException e) {
+			LOGGER.log(Level.WARNING, "Falha ao preparar ou enviar o comprovante da reserva " + codigo, e);
+
+			exibirMensagem(FacesMessage.SEVERITY_WARN, "Reserva confirmada. Não foi possível concluir o envio do "
+					+ "comprovante por e-mail. Guarde o código exibido abaixo.");
+		}
+	}
+
 	private String mensagemDaConfirmacao(String motivo) {
 		if (motivo == null) {
 			return "Revise os dados da reserva.";
 		}
 
 		return switch (motivo) {
-		
+
 		case "VISITA_NAO_SELECIONADA" -> "Selecione o museu, a data e o horário da visita.";
-		
+
 		case "DATA_INVALIDA" -> "Escolha uma data de terça a domingo, a partir de hoje.";
-		
+
 		case "HORARIO_INICIADO" -> "Esse horário já começou. Escolha outro horário.";
-		
+
 		case "EMAIL_INVALIDO" -> "Informe um e-mail válido para o responsável.";
-		
+
 		case "TERMO_NAO_ACEITO" -> "Aceite o termo de responsabilidade para confirmar.";
-		
+
 		case "GRUPO_VAZIO" -> "Adicione pelo menos um visitante ao grupo.";
-		
+
 		case "VAGAS_INSUFICIENTES" ->
 			"As vagas disponíveis já não comportam o grupo. " + "Remova visitantes ou escolha outro horário.";
-		
+
 		case "NOME_INVALIDO", "CPF_INVALIDO", "CPF_REPETIDO", "INGRESSO_INVALIDO" ->
 			"Revise os dados dos visitantes do grupo.";
 

@@ -3,6 +3,7 @@ package museu.servico;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -14,6 +15,7 @@ import javax.persistence.EntityTransaction;
 import museu.dao.DaoGenerico;
 import museu.dao.HorarioMuseuDAO;
 import museu.dao.PessoaAgendadaDAO;
+import museu.dto.DadosComprovante;
 import museu.dto.DadosConfirmacao;
 import museu.dto.DadosVisita;
 import museu.dto.DadosVisitante;
@@ -211,6 +213,40 @@ public class AgendamentoServico {
 		}
 
 		return pessoa;
+	}
+
+	public Optional<DadosComprovante> buscarComprovante(UUID codigo) {
+		if (codigo == null) {
+			return Optional.empty();
+		}
+
+		EntityManager manager = provider.getEntityManager();
+
+		try {
+			PessoaAgendadaDAO dao = new PessoaAgendadaDAO(manager);
+			List<PessoaAgendada> participantes = dao.listarPorCodigoConfirmacao(codigo);
+
+			if (participantes.isEmpty()) {
+				return Optional.empty();
+			}
+
+			Agendamento agendamento = participantes.get(0).getAgendamento();
+			HorarioMuseu horario = agendamento.getHorarioMuseu();
+
+			List<DadosVisitante> visitantes = participantes.stream()
+					.map(participante -> new DadosVisitante(participante.getNome(), participante.getCpf(),
+							participante.getTipoIngresso()))
+					.toList();
+
+			DadosComprovante comprovante = new DadosComprovante(agendamento.getCodigoConfirmacao(),
+					agendamento.getEmailResponsavel(), horario.getMuseu().getNome(), agendamento.getDataVisita(),
+					horario.getHoraInicio(), visitantes);
+
+			return Optional.of(comprovante);
+			
+		} finally {
+			manager.close();
+		}
 	}
 
 	private boolean mesmosDadosDaReserva(Agendamento existente, DadosVisita visita, DadosConfirmacao confirmacao) {
