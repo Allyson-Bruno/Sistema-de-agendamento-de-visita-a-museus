@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="http://xmlns.jcp.org/jsf/html" lang="pt-BR">
+
+<h:head>
+	<title>Acesso administrativo</title>
+</h:head>
+
+<h:body>
+	<h1>Acesso administrativo</h1>
+
+	<h:messages />
+
+	<h:form id="formLogin"
+		rendered="#{empty sessionScope.usuarioAutenticado}">
+		<div>
+			<h:outputLabel for="login" value="Login" />
+			<h:inputText id="login" value="#{loginBean.login}" required="true"
+				requiredMessage="Informe o login." />
+		</div>
+
+		<div>
+			<h:outputLabel for="senha" value="Senha" />
+			<h:inputSecret id="senha" value="#{loginBean.senha}" required="true"
+				requiredMessage="Informe a senha." />
+		</div>
+
+		<h:commandButton value="Entrar" action="#{loginBean.entrar}" />
+	</h:form>
+
+	<h:form id="formSessao"
+		rendered="#{not empty sessionScope.usuarioAutenticado}">
+		<p>
+			Sessão iniciada. Perfil:
+			<h:outputText value="#{sessionScope.usuarioAutenticado.perfil()}" />
+		</p>
+
+		<h:commandButton value="Sair" action="#{loginBean.sair}" />
+	</h:form>
+</h:body>
+</html>

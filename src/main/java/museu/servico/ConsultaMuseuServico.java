@@ -1,0 +1,42 @@
+package museu.servico;
+
+import java.util.Optional;
+
+import javax.enterprise.context.ApplicationScoped;
+import javax.inject.Inject;
+import javax.persistence.EntityManager;
+
+import museu.dto.UsuarioAutenticado;
+import museu.modelo.Museu;
+import museu.util.JPAProvider;
+
+@ApplicationScoped
+public class ConsultaMuseuServico {
+
+	private JPAProvider provider;
+
+	protected ConsultaMuseuServico() {
+	}
+
+	@Inject
+	public ConsultaMuseuServico(JPAProvider provider) {
+	    this.provider = provider;
+	}
+
+	public Optional<Museu> buscarMuseuPermitido(UsuarioAutenticado usuario, Long museuSolicitadoId) {
+
+		if (usuario == null || !usuario.podeAcessarMuseu(museuSolicitadoId)) {
+			return Optional.empty();
+		}
+
+		EntityManager manager = provider.getEntityManager();
+
+		try {
+			Museu museu = manager.find(Museu.class, museuSolicitadoId);
+			return Optional.ofNullable(museu);
+		} finally {
+			manager.close();
+		}
+	}
+	
+}//class ConsultaMuseuServico.
