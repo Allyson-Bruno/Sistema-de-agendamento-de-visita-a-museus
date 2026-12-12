@@ -34,5 +34,36 @@ public class MensagemComprovante {
 
 		return texto.toString();
 	}
-	
-}//class MensagemComprovante.
+
+	public String assuntoCancelamento(DadosComprovante resultado) {
+		if (resultado.visitantes().isEmpty()) {
+			return "Agendamento Cancelado";
+		}
+
+		return "Agendamento Alterado";
+	}
+
+	public String montarCorpoCancelamento(DadosComprovante resultado) {
+		StringBuilder texto = new StringBuilder();
+
+		texto.append(assuntoCancelamento(resultado)).append("\n\n");
+		texto.append("Museu: ").append(resultado.nomeMuseu()).append('\n');
+		texto.append("Data: ").append(resultado.dataVisita().format(FORMATO_DATA)).append('\n');
+		texto.append("Horário: ").append(resultado.horaInicio().format(FORMATO_HORA));
+
+		if (resultado.visitantes().isEmpty()) {
+			return texto.toString();
+		}
+
+		texto.append("\n\nVisitantes que permanecem no agendamento:\n");
+
+		for (DadosVisitante visitante : resultado.visitantes()) {
+			texto.append("- ").append(visitante.nome()).append(" | CPF: ").append(visitante.cpf()).append('\n');
+		}
+
+		texto.append("\nCódigo de confirmação: ").append(resultado.codigoConfirmacao());
+
+		return texto.toString();
+	}
+
+}// class MensagemComprovante.

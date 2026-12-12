@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import javax.persistence.EntityManager;
 
+import museu.dto.ParticipanteCancelamento;
 import museu.modelo.PessoaAgendada;
 
 public class PessoaAgendadaDAO extends DaoGenerico<PessoaAgendada> {
@@ -43,6 +44,23 @@ public class PessoaAgendadaDAO extends DaoGenerico<PessoaAgendada> {
 				""";
 
 		return manager.createQuery(jpql, PessoaAgendada.class).setParameter("codigo", codigo).getResultList();
+	}
+
+	public List<ParticipanteCancelamento> listarParaCancelamento(UUID codigo, String emailResponsavel) {
+
+		String jpql = """
+				SELECT new museu.dto.ParticipanteCancelamento(
+				    pa.id, p.nome, p.cpf)
+				FROM PessoaAgendada pa
+				JOIN pa.agendamento a
+				JOIN pa.pessoa p
+				WHERE a.codigoConfirmacao = :codigo
+				  AND a.emailResponsavel = :email
+				ORDER BY pa.id
+				""";
+
+		return manager.createQuery(jpql, ParticipanteCancelamento.class).setParameter("codigo", codigo)
+				.setParameter("email", emailResponsavel).getResultList();
 	}
 
 }// class PessoaAgendadaDAO.

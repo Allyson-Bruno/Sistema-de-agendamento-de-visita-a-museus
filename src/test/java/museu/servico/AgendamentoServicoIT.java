@@ -32,7 +32,9 @@ import museu.dto.DadosComprovante;
 import museu.dto.DadosConfirmacao;
 import museu.dto.DadosVisita;
 import museu.dto.DadosVisitante;
+import museu.dto.ParticipanteCancelamento;
 import museu.modelo.Agendamento;
+import museu.modelo.Pessoa;
 import museu.modelo.PessoaAgendada;
 import museu.modelo.TipoIngresso;
 import museu.util.JPAProvider;
@@ -385,6 +387,167 @@ public class AgendamentoServicoIT {
 		UUID codigoSemReserva = UUID.randomUUID();
 
 		assertTrue(servico.buscarComprovante(codigoSemReserva).isEmpty());
+	}
+
+	private UUID confirmarReservaParaConsulta() {
+		DadosVisita visita = new DadosVisita(museuId, horarioId, dataVisita, HORARIO);
+
+		DadosConfirmacao confirmacao = new DadosConfirmacao(EMAIL, true, 2, 2L);
+
+		return servico.confirmarAgendamento(visita, confirmacao, List.of(ANA, BRUNO), UUID.randomUUID());
+	}
+
+	@Test
+	public void deveListarParticipantesQuandoCodigoEEmailCorrespondem() {
+		UUID codigo = confirmarReservaParaConsulta();
+
+		List<ParticipanteCancelamento> participantes = servico.buscarParticipantesParaCancelamento(codigo, EMAIL);
+
+		assertEquals(2, participantes.size());
+
+		ParticipanteCancelamento ana = participantes.get(0);
+		ParticipanteCancelamento bruno = participantes.get(1);
+
+		assertEquals(ANA.nome(), ana.nome());
+		assertEquals(ANA.cpf(), ana.cpf());
+		assertEquals(BRUNO.nome(), bruno.nome());
+		assertEquals(BRUNO.cpf(), bruno.cpf());
+
+		assertNotNull(ana.participacaoId());
+		assertNotNull(bruno.participacaoId());
+		assertNotEquals(ana.participacaoId(), bruno.participacaoId());
+	}
+
+	@Test
+	public void deveRetornarListaVaziaQuandoEmailNaoCorresponde() {
+		UUID codigo = confirmarReservaParaConsulta();
+
+		List<ParticipanteCancelamento> participantes = servico.buscarParticipantesParaCancelamento(codigo,
+				"outro@example.com");
+
+		assertTrue(participantes.isEmpty());
+	}
+
+	@Test
+	public void deveRetornarListaVaziaQuandoCodigoNaoCorresponde() {
+		confirmarReservaParaConsulta();
+
+		List<ParticipanteCancelamento> participantes = servico.buscarParticipantesParaCancelamento(UUID.randomUUID(),
+				EMAIL);
+
+		assertTrue(participantes.isEmpty());
+	}
+
+	@Test
+	public void deveCancelarUmaParticipacaoEManterAReserva() {
+		UUID codigo = confirmarReservaParaConsulta();
+
+		List<ParticipanteCancelamento> antes = servico.buscarParticipantesParaCancelamento(codigo, EMAIL);
+
+		ParticipanteCancelamento ana = antes.get(0);
+		ParticipanteCancelamento bruno = antes.get(1);
+
+		assertEquals(ANA.cpf(), ana.cpf());
+		assertEquals(BRUNO.cpf(), bruno.cpf());
+
+		DadosComprovante resultado = servico.cancelarParticipante(codigo, EMAIL, ana.participacaoId());
+
+		assertEquals(codigo, resultado.codigoConfirmacao());
+		assertEquals(List.of(BRUNO), resultado.visitantes());
+
+		List<ParticipanteCancelamento> depois = servico.buscarParticipantesParaCancelamento(codigo, EMAIL);
+
+		assertEquals(List.of(bruno), depois);
+		assertEquals(1L, contarAgendamentos());
+		assertEquals(1L, contarVisitantes());
+	}
+
+	@Test
+	public void deveEncerrarReservaAoCancelarUltimoVisitante() {
+		DadosVisita visita = new DadosVisita(museuId, horarioId, dataVisita, HORARIO);
+
+		DadosConfirmacao confirmacao = new DadosConfirmacao(EMAIL, true, 1, 2L);
+
+		UUID codigo = servico.confirmarAgendamento(visita, confirmacao, List.of(ANA), UUID.randomUUID());
+
+		Long participacaoId = servico.buscarParticipantesParaCancelamento(codigo, EMAIL).get(0).participacaoId();
+
+		DadosComprovante resultado = servico.cancelarParticipante(codigo, EMAIL, participacaoId);
+
+		assertEquals(codigo, resultado.codigoConfirmacao());
+		assertEquals(EMAIL, resultado.emailResponsavel());
+		assertEquals(0, resultado.totalVisitantes());
+
+		assertEquals(0L, contarAgendamentos());
+		assertEquals(0L, contarVisitantes());
+		assertTrue(servico.buscarComprovante(codigo).isEmpty());
+
+		EntityManager manager = provider.getEntityManager();
+		try {
+			Pessoa pessoa = manager.find(Pessoa.class, ANA.cpf());
+			assertNotNull(pessoa);
+			assertEquals(ANA.nome(), pessoa.getNome());
+		} finally {
+			manager.close();
+		}
+	}
+
+	@Test
+	public void deveRejeitarParticipacaoDeOutraReserva() {
+		DadosVisita visita = new DadosVisita(museuId, horarioId, dataVisita, HORARIO);
+
+		DadosConfirmacao confirmacao = new DadosConfirmacao(EMAIL, true, 1, 2L);
+
+		UUID codigoA = servico.confirmarAgendamento(visita, confirmacao, List.of(ANA), UUID.randomUUID());
+
+		UUID codigoB = servico.confirmarAgendamento(visita, confirmacao, List.of(ANA), UUID.randomUUID());
+
+		List<ParticipanteCancelamento> participantesA = servico.buscarParticipantesParaCancelamento(codigoA, EMAIL);
+
+		List<ParticipanteCancelamento> participantesB = servico.buscarParticipantesParaCancelamento(codigoB, EMAIL);
+
+		Long idDaReservaB = participantesB.get(0).participacaoId();
+
+		IllegalArgumentException erro = assertThrows(IllegalArgumentException.class,
+				() -> servico.cancelarParticipante(codigoA, EMAIL, idDaReservaB));
+
+		assertEquals("PARTICIPANTE_NAO_ENCONTRADO", erro.getMessage());
+
+		assertEquals(participantesA, servico.buscarParticipantesParaCancelamento(codigoA, EMAIL));
+		assertEquals(participantesB, servico.buscarParticipantesParaCancelamento(codigoB, EMAIL));
+		assertEquals(2L, contarVisitantes());
+	}
+
+	@Test
+	public void deveCancelarGrupoInteiroELiberarTodasAsVagas() {
+		UUID codigo = confirmarReservaParaConsulta();
+
+		assertEquals(2L, contarVisitantes());
+
+		DadosComprovante resultado = servico.cancelarGrupo(codigo, EMAIL);
+
+		assertEquals(codigo, resultado.codigoConfirmacao());
+		assertEquals(EMAIL, resultado.emailResponsavel());
+		assertEquals(nomeMuseu, resultado.nomeMuseu());
+		assertEquals(dataVisita, resultado.dataVisita());
+		assertEquals(HORARIO, resultado.horaInicio());
+		assertEquals(0, resultado.totalVisitantes());
+
+		assertEquals(0L, contarAgendamentos());
+		assertEquals(0L, contarVisitantes());
+		assertTrue(servico.buscarComprovante(codigo).isEmpty());
+	}
+
+	@Test
+	public void devePreservarGrupoQuandoEmailDoCancelamentoNaoCorresponde() {
+		UUID codigo = confirmarReservaParaConsulta();
+
+		IllegalArgumentException erro = assertThrows(IllegalArgumentException.class,
+				() -> servico.cancelarGrupo(codigo, "outro@example.com"));
+
+		assertEquals("RESERVA_NAO_ENCONTRADA", erro.getMessage());
+		assertEquals(1L, contarAgendamentos());
+		assertEquals(2L, contarVisitantes());
 	}
 
 	@AfterEach

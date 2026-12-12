@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="http://xmlns.jcp.org/jsf/html"
+	xmlns:f="http://xmlns.jcp.org/jsf/core" lang="pt-BR">
+
+<h:head>
+	<title>Cancelar visita</title>
+</h:head>
+
+<h:body>
+	<h1>Cancelar visita</h1>
+
+	<h:form id="formCancelamento">
+		<h:panelGroup id="mensagens" layout="block">
+			<h:messages />
+		</h:panelGroup>
+
+		<div>
+			<h:outputLabel for="codigo" value="Código de confirmação" />
+			<h:inputText id="codigo" value="#{cancelamentoBean.codigoInformado}" />
+		</div>
+
+		<div>
+			<h:outputLabel for="email" value="E-mail do responsável" />
+			<h:inputText id="email" value="#{cancelamentoBean.emailInformado}" />
+		</div>
+
+		<h:commandButton value="Buscar reserva"
+			action="#{cancelamentoBean.buscarReserva}">
+			<f:ajax execute="@form" render="mensagens resultado" />
+		</h:commandButton>
+
+		<h:panelGroup id="resultado" layout="block">
+			<h:panelGroup layout="block"
+				rendered="#{not empty cancelamentoBean.participantes}">
+				<h2>Visitantes da reserva</h2>
+
+				<h:dataTable value="#{cancelamentoBean.participantes}"
+					var="participante">
+					<h:column>
+						<f:facet name="header">Nome</f:facet>
+						<h:outputText value="#{participante.nome()}" />
+					</h:column>
+
+					<h:column>
+						<f:facet name="header">CPF</f:facet>
+						<h:outputText value="#{participante.cpf()}" />
+					</h:column>
+
+					<h:column>
+						<f:facet name="header">Ação</f:facet>
+
+						<h:commandLink value="Cancelar visitante"
+							action="#{cancelamentoBean.cancelarParticipante}"
+							onclick="if (!confirm('Cancelar a participação deste visitante? Se for o último, a reserva será encerrada.')) return false;">
+							<f:param name="participacaoId"
+								value="#{participante.participacaoId()}" />
+						</h:commandLink>
+					</h:column>
+				</h:dataTable>
+				<h:commandButton value="Cancelar todo o grupo"
+					action="#{cancelamentoBean.cancelarGrupo}"
+					onclick="if (!confirm('Cancelar a reserva de todos os visitantes deste grupo?')) return false;" />
+			</h:panelGroup>
+		</h:panelGroup>
+	</h:form>
+</h:body>
+</html>

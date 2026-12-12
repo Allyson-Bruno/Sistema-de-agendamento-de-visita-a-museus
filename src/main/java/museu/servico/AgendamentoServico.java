@@ -11,6 +11,7 @@ import javax.enterprise.context.ApplicationScoped;
 import javax.inject.Inject;
 import javax.persistence.EntityManager;
 import javax.persistence.EntityTransaction;
+import javax.persistence.LockModeType;
 
 import museu.dao.DaoGenerico;
 import museu.dao.HorarioMuseuDAO;
@@ -19,6 +20,7 @@ import museu.dto.DadosComprovante;
 import museu.dto.DadosConfirmacao;
 import museu.dto.DadosVisita;
 import museu.dto.DadosVisitante;
+import museu.dto.ParticipanteCancelamento;
 import museu.modelo.Agendamento;
 import museu.modelo.HorarioMuseu;
 import museu.modelo.Pessoa;
@@ -216,6 +218,7 @@ public class AgendamentoServico {
 	}
 
 	public Optional<DadosComprovante> buscarComprovante(UUID codigo) {
+
 		if (codigo == null) {
 			return Optional.empty();
 		}
@@ -243,7 +246,112 @@ public class AgendamentoServico {
 					horario.getHoraInicio(), visitantes);
 
 			return Optional.of(comprovante);
-			
+
+		} finally {
+			manager.close();
+		}
+	}
+
+	public List<ParticipanteCancelamento> buscarParticipantesParaCancelamento(UUID codigo, String emailResponsavel) {
+
+		if (codigo == null || emailResponsavel == null || emailResponsavel.isBlank()) {
+			return List.of();
+		}
+
+		EntityManager manager = provider.getEntityManager();
+
+		try {
+			PessoaAgendadaDAO dao = new PessoaAgendadaDAO(manager);
+			return dao.listarParaCancelamento(codigo, emailResponsavel.strip());
+		} finally {
+			manager.close();
+		}
+	}
+
+	private Optional<Agendamento> buscarReservaParaCancelamento(EntityManager manager, UUID codigo,
+			String emailResponsavel) {
+
+		String jpql = """
+				SELECT a
+				FROM Agendamento a
+				WHERE a.codigoConfirmacao = :codigo
+				  AND a.emailResponsavel = :email
+				""";
+
+		return manager.createQuery(jpql, Agendamento.class).setParameter("codigo", codigo)
+				.setParameter("email", emailResponsavel.strip()).setLockMode(LockModeType.PESSIMISTIC_WRITE)
+				.getResultList().stream().findFirst();
+	}
+
+	public DadosComprovante cancelarParticipante(UUID codigo, String emailResponsavel, Long participacaoId) {
+
+		if (participacaoId == null) {
+			throw new IllegalArgumentException("PARTICIPANTE_NAO_ENCONTRADO");
+		}
+
+		return executarCancelamento(codigo, emailResponsavel, participacaoId);
+	}
+
+	public DadosComprovante cancelarGrupo(UUID codigo, String emailResponsavel) {
+		return executarCancelamento(codigo, emailResponsavel, null);
+	}
+
+	private DadosComprovante executarCancelamento(UUID codigo, String emailResponsavel, Long participacaoId) {
+
+		if (codigo == null || emailResponsavel == null || emailResponsavel.isBlank()) {
+			throw new IllegalArgumentException("RESERVA_NAO_ENCONTRADA");
+		}
+
+		EntityManager manager = provider.getEntityManager();
+
+		try {
+			EntityTransaction transacao = manager.getTransaction();
+
+			try {
+				transacao.begin();
+
+				Agendamento reserva = buscarReservaParaCancelamento(manager, codigo, emailResponsavel)
+						.orElseThrow(() -> new IllegalArgumentException("RESERVA_NAO_ENCONTRADA"));
+
+				List<DadosVisitante> restantes = List.of();
+				PessoaAgendada selecionado = null;
+
+				if (participacaoId != null) {
+					PessoaAgendadaDAO dao = new PessoaAgendadaDAO(manager);
+					List<PessoaAgendada> participantes = dao.listarPorCodigoConfirmacao(codigo);
+
+					selecionado = participantes.stream().filter(p -> participacaoId.equals(p.getId())).findFirst()
+							.orElseThrow(() -> new IllegalArgumentException("PARTICIPANTE_NAO_ENCONTRADO"));
+
+					restantes = participantes.stream().filter(p -> !participacaoId.equals(p.getId()))
+							.map(p -> new DadosVisitante(p.getNome(), p.getCpf(), p.getTipoIngresso())).toList();
+				}
+
+				HorarioMuseu horario = reserva.getHorarioMuseu();
+
+				DadosComprovante resultado = new DadosComprovante(reserva.getCodigoConfirmacao(),
+						reserva.getEmailResponsavel(), horario.getMuseu().getNome(), reserva.getDataVisita(),
+						horario.getHoraInicio(), restantes);
+
+				if (restantes.isEmpty()) {
+					manager.remove(reserva);
+				} else {
+					manager.remove(selecionado);
+				}
+
+				transacao.commit();
+				return resultado;
+
+			} catch (RuntimeException e) {
+				if (transacao.isActive()) {
+					try {
+						transacao.rollback();
+					} catch (RuntimeException erroRollback) {
+						e.addSuppressed(erroRollback);
+					}
+				}
+				throw e;
+			}
 		} finally {
 			manager.close();
 		}

@@ -10,6 +10,8 @@ import javax.mail.Transport;
 import javax.mail.internet.InternetAddress;
 import javax.mail.internet.MimeMessage;
 
+import museu.dto.DadosComprovante;
+
 @ApplicationScoped
 public class EmailServico {
 
@@ -42,6 +44,14 @@ public class EmailServico {
 		Transport.send(mensagem, usuario, senha);
 	}
 
+	public void enviarCancelamento(DadosComprovante resultado) throws MessagingException {
+
+		MensagemComprovante mensagem = new MensagemComprovante();
+
+		enviar(resultado.emailResponsavel(), mensagem.assuntoCancelamento(resultado),
+				mensagem.montarCorpoCancelamento(resultado));
+	}
+
 	private String lerVariavel(String nome) {
 		String valor = System.getenv(nome);
 
@@ -51,5 +61,5 @@ public class EmailServico {
 
 		return valor;
 	}
-	
-}//class EmailServico.
+
+}// class EmailServico.
