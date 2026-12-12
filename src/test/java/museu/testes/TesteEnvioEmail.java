@@ -1,4 +1,4 @@
-package museu.teste;
+package museu.testes;
 
 import javax.mail.MessagingException;
 
