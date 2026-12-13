@@ -7,6 +7,7 @@ import java.util.UUID;
 import javax.persistence.EntityManager;
 
 import museu.dto.ParticipanteCancelamento;
+import museu.dto.VisitanteSessao;
 import museu.modelo.PessoaAgendada;
 
 public class PessoaAgendadaDAO extends DaoGenerico<PessoaAgendada> {
@@ -29,6 +30,27 @@ public class PessoaAgendadaDAO extends DaoGenerico<PessoaAgendada> {
 
 		return manager.createQuery(jpql, Long.class).setParameter("horarioId", horarioId)
 				.setParameter("dataVisita", dataVisita).getSingleResult();
+
+	}
+
+	public List<VisitanteSessao> listarVisitantesDaSessao(Long museuId, LocalDate dataVisita, Long horarioId) {
+
+		String consulta = """
+				SELECT new museu.dto.VisitanteSessao(
+				    pa.id, p.nome, p.cpf, r.compareceu)
+				FROM PessoaAgendada pa
+				JOIN pa.pessoa p
+				JOIN pa.agendamento a
+				JOIN a.horarioMuseu h
+				LEFT JOIN RegistroComparecimento r ON r.pessoaAgendada = pa
+				WHERE h.museu.id = :museuId
+				  AND a.dataVisita = :dataVisita
+				  AND h.id = :horarioId
+				ORDER BY p.nome, pa.id
+				""";
+
+		return manager.createQuery(consulta, VisitanteSessao.class).setParameter("museuId", museuId)
+				.setParameter("dataVisita", dataVisita).setParameter("horarioId", horarioId).getResultList();
 	}
 
 	public List<PessoaAgendada> listarPorCodigoConfirmacao(UUID codigo) {

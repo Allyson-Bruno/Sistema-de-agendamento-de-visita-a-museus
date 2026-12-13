@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="http://xmlns.jcp.org/jsf/html"
+	xmlns:f="http://xmlns.jcp.org/jsf/core"
+	xmlns:pt="http://xmlns.jcp.org/jsf/passthrough" lang="pt-BR">
+
+<h:head>
+	<title>Comparecimento</title>
+</h:head>
+
+<h:body>
+	<h1>Comparecimento</h1>
+
+	<h:form id="formComparecimento">
+
+		<h:panelGroup layout="block"
+			rendered="#{comparecimentoBean.administrador}">
+			<h:outputLabel for="museu" value="Museu" />
+
+			<h:selectOneMenu id="museu" value="#{comparecimentoBean.museuId}">
+				<f:selectItem itemLabel="Selecione um museu" itemValue="#{null}"
+					noSelectionOption="true" />
+				<f:selectItems value="#{comparecimentoBean.museus}" />
+
+				<f:ajax execute="@this"
+					listener="#{comparecimentoBean.carregarHorarios}"
+					render="painelHorario painelResultado mensagens" />
+			</h:selectOneMenu>
+		</h:panelGroup>
+
+		<h:panelGroup layout="block"
+			rendered="#{not comparecimentoBean.administrador}">
+			<h:outputText value="Museu: " />
+			<h:outputText value="#{comparecimentoBean.nomeMuseuFuncionario}" />
+		</h:panelGroup>
+
+		<div>
+			<h:outputLabel for="dataVisita" value="Data da visita" />
+
+			<h:inputText id="dataVisita" value="#{comparecimentoBean.dataVisita}"
+				pt:type="date">
+				<f:convertDateTime type="localDate" pattern="yyyy-MM-dd" />
+
+				<f:ajax event="change" execute="@this"
+					listener="#{comparecimentoBean.limparConsulta}"
+					render="painelResultado mensagens" />
+			</h:inputText>
+		</div>
+
+		<h:panelGroup id="painelHorario" layout="block">
+			<h:outputLabel for="horario" value="Horário" />
+
+			<h:selectOneMenu id="horario" value="#{comparecimentoBean.horarioId}"
+				disabled="#{empty comparecimentoBean.horarios}">
+				<f:selectItem itemLabel="Selecione um horário" itemValue="#{null}"
+					noSelectionOption="true" />
+				<f:selectItems value="#{comparecimentoBean.horarios}" />
+
+				<f:ajax execute="@this"
+					listener="#{comparecimentoBean.limparConsulta}"
+					render="painelResultado mensagens" />
+			</h:selectOneMenu>
+		</h:panelGroup>
+
+		<h:commandButton value="Consultar"
+			action="#{comparecimentoBean.consultar}">
+			<f:ajax execute="@form" render="painelResultado mensagens" />
+		</h:commandButton>
+
+		<h:panelGroup id="mensagens" layout="block">
+			<h:messages />
+		</h:panelGroup>
+
+		<h:panelGroup id="painelResultado" layout="block">
+			<h:panelGroup layout="block"
+				rendered="#{comparecimentoBean.consultaRealizada}">
+
+				<h2>Visitantes da sessão</h2>
+
+				<h:outputText value="Nenhum visitante agendado para esta sessão."
+					rendered="#{empty comparecimentoBean.visitantes}" />
+
+				<h:dataTable value="#{comparecimentoBean.visitantes}"
+					var="visitante"
+					rendered="#{not empty comparecimentoBean.visitantes}">
+
+					<h:column>
+						<f:facet name="header">Nome</f:facet>
+						<h:outputText value="#{visitante.nome()}" />
+					</h:column>
+
+					<h:column>
+						<f:facet name="header">CPF</f:facet>
+						<h:outputText value="#{visitante.cpf()}" />
+					</h:column>
+
+					<h:column>
+						<f:facet name="header">Situação</f:facet>
+						<h:outputText
+							value="#{comparecimentoBean.descricaoSituacao(visitante.compareceu())}" />
+					</h:column>
+
+					<h:column>
+						<f:facet name="header">Ações</f:facet>
+
+						<h:commandButton value="Compareceu"
+							action="#{comparecimentoBean.marcarComparecimento(visitante.participacaoId(), true)}">
+							<f:ajax execute="@this"
+								render=":formComparecimento:painelResultado :formComparecimento:mensagens" />
+						</h:commandButton>
+
+						<h:commandButton value="Não compareceu"
+							action="#{comparecimentoBean.marcarComparecimento(visitante.participacaoId(), false)}">
+							<f:ajax execute="@this"
+								render=":formComparecimento:painelResultado :formComparecimento:mensagens" />
+						</h:commandButton>
+					</h:column>
+
+				</h:dataTable>
+			</h:panelGroup>
+		</h:panelGroup>
+
+	</h:form>
+
+	<p>
+		<h:link value="Voltar à área administrativa" outcome="/admin/inicio" />
+	</p>
+</h:body>
+</html>

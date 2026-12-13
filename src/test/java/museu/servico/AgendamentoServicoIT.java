@@ -1,8 +1,10 @@
 package museu.servico;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -33,9 +35,13 @@ import museu.dto.DadosConfirmacao;
 import museu.dto.DadosVisita;
 import museu.dto.DadosVisitante;
 import museu.dto.ParticipanteCancelamento;
+import museu.dto.UsuarioAutenticado;
+import museu.dto.VisitanteSessao;
 import museu.modelo.Agendamento;
+import museu.modelo.PerfilUsuario;
 import museu.modelo.Pessoa;
 import museu.modelo.PessoaAgendada;
+import museu.modelo.RegistroComparecimento;
 import museu.modelo.TipoIngresso;
 import museu.util.JPAProvider;
 
@@ -550,6 +556,84 @@ public class AgendamentoServicoIT {
 		assertEquals(2L, contarVisitantes());
 	}
 
+	@Test
+	public void deveListarVisitantesSomenteDaSessaoConsultada() {
+		confirmarReservaParaConsulta();
+
+		ComparecimentoServico comparecimento = new ComparecimentoServico(provider);
+		UsuarioAutenticado funcionario = new UsuarioAutenticado(7L, PerfilUsuario.FUNCIONARIO, museuId);
+
+		List<VisitanteSessao> visitantes = comparecimento.listarVisitantes(funcionario, museuId, dataVisita, horarioId);
+
+		assertEquals(List.of("Ana", "Bruno"), visitantes.stream().map(VisitanteSessao::nome).toList());
+
+		// Mesmo museu e horário, mas em outra data.
+		assertTrue(comparecimento.listarVisitantes(funcionario, museuId, dataVisita.plusWeeks(1), horarioId).isEmpty());
+
+		// Mesmo museu e data, mas com um ID de horário sem reservas.
+		Long horarioInexistenteId = Long.MAX_VALUE;
+		assertTrue(comparecimento.listarVisitantes(funcionario, museuId, dataVisita, horarioInexistenteId).isEmpty());
+
+		// O administrador pode consultar ambos os museus. Ainda assim, o horário
+		// do museu de teste não pode trazer visitantes para o Museu da Loucura.
+		UsuarioAutenticado admin = new UsuarioAutenticado(8L, PerfilUsuario.ADMIN, null);
+		Long outroMuseuId = buscarIdMuseuDaLoucura();
+
+		assertTrue(comparecimento.listarVisitantes(admin, outroMuseuId, dataVisita, horarioId).isEmpty());
+	}
+
+	@Test
+	public void deveCorrigirPresencaParaAusenciaMantendoOMesmoRegistro() {
+		confirmarReservaParaConsulta();
+
+		ComparecimentoServico comparecimento = new ComparecimentoServico(provider);
+		UsuarioAutenticado funcionario = new UsuarioAutenticado(7L, PerfilUsuario.FUNCIONARIO, museuId);
+
+		VisitanteSessao ana = comparecimento.listarVisitantes(funcionario, museuId, dataVisita, horarioId).stream()
+				.filter(visitante -> ANA.cpf().equals(visitante.cpf())).findFirst()
+				.orElseThrow(() -> new AssertionError("Ana deveria aparecer na sessão."));
+
+		assertNull(ana.compareceu());
+
+		comparecimento.registrarComparecimento(funcionario, ana.participacaoId(), true);
+
+		RegistroComparecimento primeiraMarcacao = buscarRegistroDaParticipacao(ana.participacaoId());
+
+		assertTrue(primeiraMarcacao.isCompareceu());
+
+		comparecimento.registrarComparecimento(funcionario, ana.participacaoId(), false);
+
+		RegistroComparecimento marcacaoCorrigida = buscarRegistroDaParticipacao(ana.participacaoId());
+
+		assertFalse(marcacaoCorrigida.isCompareceu());
+		assertEquals(primeiraMarcacao.getId(), marcacaoCorrigida.getId());
+	}
+
+	@Test
+	public void deveImpedirQueFuncionarioDeOutroMuseuAlterePresenca() {
+		confirmarReservaParaConsulta();
+
+		ComparecimentoServico comparecimento = new ComparecimentoServico(provider);
+		UsuarioAutenticado funcionarioDoMuseu = new UsuarioAutenticado(7L, PerfilUsuario.FUNCIONARIO, museuId);
+
+		VisitanteSessao ana = comparecimento.listarVisitantes(funcionarioDoMuseu, museuId, dataVisita, horarioId)
+				.stream().filter(visitante -> ANA.cpf().equals(visitante.cpf())).findFirst()
+				.orElseThrow(() -> new AssertionError("Ana deveria aparecer na sessão."));
+
+		Long participacaoId = ana.participacaoId();
+		comparecimento.registrarComparecimento(funcionarioDoMuseu, participacaoId, true);
+
+		Long outroMuseuId = buscarIdMuseuDaLoucura();
+		UsuarioAutenticado funcionarioDeOutroMuseu = new UsuarioAutenticado(8L, PerfilUsuario.FUNCIONARIO,
+				outroMuseuId);
+
+		assertThrows(SecurityException.class,
+				() -> comparecimento.registrarComparecimento(funcionarioDeOutroMuseu, participacaoId, false));
+
+		RegistroComparecimento registro = buscarRegistroDaParticipacao(participacaoId);
+		assertTrue(registro.isCompareceu(), "A presença deveria continuar confirmada após a tentativa recusada.");
+	}
+
 	@AfterEach
 	public void finalizarTeste() {
 
@@ -681,6 +765,34 @@ public class AgendamentoServicoIT {
 		}
 
 		return null;
+	}
+
+	private Long buscarIdMuseuDaLoucura() {
+		EntityManager manager = provider.getEntityManager();
+
+		try {
+			return manager.createQuery("""
+					SELECT m.id
+					FROM Museu m
+					WHERE m.nome = :nome
+					""", Long.class).setParameter("nome", "Museu da Loucura").getSingleResult();
+		} finally {
+			manager.close();
+		}
+	}
+
+	private RegistroComparecimento buscarRegistroDaParticipacao(Long participacaoId) {
+		EntityManager manager = provider.getEntityManager();
+
+		try {
+			return manager.createQuery("""
+					SELECT r
+					FROM RegistroComparecimento r
+					WHERE r.pessoaAgendada.id = :participacaoId
+					""", RegistroComparecimento.class).setParameter("participacaoId", participacaoId).getSingleResult();
+		} finally {
+			manager.close();
+		}
 	}
 
 }// class AgendamentoServicoIT.
