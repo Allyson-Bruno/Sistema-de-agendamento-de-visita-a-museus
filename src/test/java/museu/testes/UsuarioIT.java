@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.mindrot.jbcrypt.BCrypt;
 
 import museu.dao.DaoGenerico;
+import museu.dao.FuncionarioDAO;
 import museu.dto.UsuarioAutenticado;
 import museu.modelo.Funcionario;
 import museu.modelo.Museu;
@@ -83,13 +84,18 @@ public class UsuarioIT {
 					Usuario usuario = new Usuario(login, senhaHash, PerfilUsuario.FUNCIONARIO);
 
 					new DaoGenerico<>(manager, Usuario.class).adicionar(usuario);
+					
+					FuncionarioDAO funcionarioDAO = new FuncionarioDAO(manager);
+					assertFalse(funcionarioDAO.existePorCpf("12345678909"));
 
 					Funcionario funcionario = new Funcionario("Funcionário de teste", "12345678909", museu, usuario);
 
-					new DaoGenerico<>(manager, Funcionario.class).adicionar(funcionario);
-
+					funcionarioDAO.adicionar(funcionario);
+					
 					manager.flush();
 					manager.clear();
+					
+					assertTrue(funcionarioDAO.existePorCpf("12345678909"));
 
 					Funcionario encontrado = manager.createQuery("""
 							SELECT f

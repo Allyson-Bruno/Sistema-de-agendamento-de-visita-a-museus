@@ -14,6 +14,7 @@ import javax.servlet.http.HttpSession;
 
 import museu.bean.LoginBean;
 import museu.dto.UsuarioAutenticado;
+import museu.modelo.PerfilUsuario;
 
 @WebFilter("/admin/*")
 public class FiltroAutenticacao implements Filter {
@@ -29,30 +30,35 @@ public class FiltroAutenticacao implements Filter {
 
 		HttpSession sessao = requisicao.getSession(false);
 
-		if (sessao != null && sessao.getAttribute(LoginBean.USUARIO_NA_SESSAO) instanceof UsuarioAutenticado) {
-			chain.doFilter(request, response);
+		if (sessao == null
+				|| !(sessao.getAttribute(LoginBean.USUARIO_NA_SESSAO) instanceof UsuarioAutenticado usuario)) {
+			redirecionarParaLogin(requisicao, resposta);
 			return;
 		}
 
-		redirecionarParaLogin(requisicao, resposta);
+		boolean paginaCadastroFuncionario = "/admin/cadastro-funcionario.xhtml".equals(requisicao.getServletPath());
+
+		if (paginaCadastroFuncionario && usuario.perfil() != PerfilUsuario.ADMIN) {
+			resposta.sendError(HttpServletResponse.SC_FORBIDDEN);
+			return;
+		}
+
+		chain.doFilter(request, response);
 	}
-	
-	private void redirecionarParaLogin(HttpServletRequest request,
-	        HttpServletResponse response) throws IOException {
 
-	    String login = request.getContextPath() + "/login.xhtml";
-	    boolean requisicaoAjax = "partial/ajax".equals(request.getHeader("Faces-Request"));
+	private void redirecionarParaLogin(HttpServletRequest request, HttpServletResponse response) throws IOException {
 
-	    if (!requisicaoAjax) {
-	        response.sendRedirect(login);
-	        return;
-	    }
+		String login = request.getContextPath() + "/login.xhtml";
+		boolean requisicaoAjax = "partial/ajax".equals(request.getHeader("Faces-Request"));
 
-	    response.setContentType("text/xml");
-	    response.setCharacterEncoding("UTF-8");
-	    response.getWriter().printf(
-	            "<partial-response><redirect url=\"%s\"/></partial-response>",
-	            login);
+		if (!requisicaoAjax) {
+			response.sendRedirect(login);
+			return;
+		}
+
+		response.setContentType("text/xml");
+		response.setCharacterEncoding("UTF-8");
+		response.getWriter().printf("<partial-response><redirect url=\"%s\"/></partial-response>", login);
 	}
-	
-}//class FiltroAutenticacao.
+
+}// class FiltroAutenticacao.
