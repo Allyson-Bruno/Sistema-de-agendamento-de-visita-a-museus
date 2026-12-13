@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="http://xmlns.jcp.org/jsf/html"
+	xmlns:ui="http://xmlns.jcp.org/jsf/facelets" lang="pt-BR">
+
+<h:head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+	<title><ui:insert name="titulo">Visita Museu</ui:insert></title>
+
+	<h:outputStylesheet library="vendor" name="bootstrap/bootstrap.min.css" />
+	<h:outputStylesheet library="css" name="site.css" />
+</h:head>
+
+<h:body styleClass="d-flex flex-column min-vh-100">
+
+	<header class="cabecalho-site py-3">
+		<div class="container">
+			<h:link outcome="/index" value="Visita Museu"
+				styleClass="text-white text-decoration-none fs-4 fw-bold" />
+		</div>
+	</header>
+
+	<main id="conteudo" class="container flex-grow-1 py-5">
+		<ui:insert name="conteudo" />
+	</main>
+
+	<footer class="rodape-site py-3">
+		<div class="container text-center">Desenvolvido por Allyson
+			Bruno Batista Santos</div>
+	</footer>
+
+	<h:outputScript library="vendor"
+		name="bootstrap/bootstrap.bundle.min.js" target="body" />
+
+</h:body>
+</html>

@@ -1,0 +1,35 @@
+:root {
+    --museu-marinho: #14243a;
+    --museu-azul: #003e8f;
+    --museu-dourado: #ffd482;
+    --museu-azul-claro: #add0ff;
+    --museu-ocre: #8f5e01;
+    --museu-marrom: #4f3b15;
+}
+
+body {
+    color: var(--museu-marinho);
+    background-color: white;
+}
+
+.cabecalho-site,
+.rodape-site {
+    color: white;
+    background-color: var(--museu-marinho);
+}
+
+.btn-agendar {
+    --bs-btn-color: var(--museu-marinho);
+    --bs-btn-bg: var(--museu-dourado);
+    --bs-btn-border-color: var(--museu-ocre);
+
+    --bs-btn-hover-color: white;
+    --bs-btn-hover-bg: var(--museu-azul);
+    --bs-btn-hover-border-color: var(--museu-azul);
+
+    --bs-btn-active-color: white;
+    --bs-btn-active-bg: var(--museu-marinho);
+    --bs-btn-active-border-color: var(--museu-marinho);
+
+    --bs-btn-focus-shadow-rgb: 0, 62, 143;
+}
