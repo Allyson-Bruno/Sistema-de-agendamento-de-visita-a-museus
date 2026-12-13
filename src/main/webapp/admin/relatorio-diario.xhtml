@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="http://xmlns.jcp.org/jsf/html"
+	xmlns:f="http://xmlns.jcp.org/jsf/core"
+	xmlns:pt="http://xmlns.jcp.org/jsf/passthrough" lang="pt-BR">
+
+<h:head>
+	<title>Relatório diário</title>
+</h:head>
+
+<h:body>
+	<h1>Relatório diário</h1>
+
+	<h:form id="formRelatorio">
+
+		<h:panelGroup layout="block"
+			rendered="#{relatorioDiarioBean.administrador}">
+			<h:outputLabel for="museu" value="Museu" />
+
+			<h:selectOneMenu id="museu" value="#{relatorioDiarioBean.museuId}">
+				<f:selectItem itemLabel="Selecione um museu" itemValue="#{null}"
+					noSelectionOption="true" />
+				<f:selectItems value="#{relatorioDiarioBean.museus}" />
+
+				<f:ajax execute="@this"
+					listener="#{relatorioDiarioBean.limparResumo}"
+					render="painelResumo mensagens" />
+			</h:selectOneMenu>
+		</h:panelGroup>
+
+		<h:panelGroup layout="block"
+			rendered="#{not relatorioDiarioBean.administrador}">
+			<h:outputText value="Museu: " />
+			<h:outputText value="#{relatorioDiarioBean.nomeMuseuFuncionario}" />
+		</h:panelGroup>
+
+		<div>
+			<h:outputLabel for="dataVisita" value="Data da visita" />
+
+			<h:inputText id="dataVisita"
+				value="#{relatorioDiarioBean.dataVisita}" pt:type="date"
+				converterMessage="Informe uma data válida.">
+				<f:convertDateTime type="localDate" pattern="yyyy-MM-dd" />
+
+				<f:ajax event="change" execute="@this"
+					listener="#{relatorioDiarioBean.limparResumo}"
+					render="painelResumo mensagens" />
+			</h:inputText>
+		</div>
+
+		<h:commandButton value="Consultar"
+			action="#{relatorioDiarioBean.consultar}">
+			<f:ajax execute="@form" render="painelResumo mensagens" />
+		</h:commandButton>
+
+		<h:panelGroup id="mensagens" layout="block" pt:aria-live="polite">
+			<h:messages />
+		</h:panelGroup>
+
+		<h:panelGroup id="painelResumo" layout="block" pt:aria-live="polite">
+			<h:panelGroup layout="block"
+				rendered="#{not empty relatorioDiarioBean.resumo and not facesContext.validationFailed}">
+
+				<h2>
+					Totais de
+					<h:outputText value="#{relatorioDiarioBean.dataVisita}">
+						<f:convertDateTime type="localDate" pattern="dd/MM/yyyy" />
+					</h:outputText>
+				</h2>
+
+				<dl>
+					<dt>Agendamentos</dt>
+					<dd>
+						<h:outputText
+							value="#{relatorioDiarioBean.resumo.totalAgendamentos()}" />
+					</dd>
+
+					<dt>Visitantes previstos</dt>
+					<dd>
+						<h:outputText
+							value="#{relatorioDiarioBean.resumo.visitantesPrevistos()}" />
+					</dd>
+
+					<dt>Visitantes que compareceram</dt>
+					<dd>
+						<h:outputText
+							value="#{relatorioDiarioBean.resumo.visitantesPresentes()}" />
+					</dd>
+				</dl>
+
+			</h:panelGroup>
+		</h:panelGroup>
+
+	</h:form>
+
+	<p>
+		<h:link value="Voltar à área administrativa" outcome="/admin/inicio" />
+	</p>
+</h:body>
+</html>

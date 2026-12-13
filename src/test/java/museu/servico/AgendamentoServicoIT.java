@@ -35,6 +35,7 @@ import museu.dto.DadosConfirmacao;
 import museu.dto.DadosVisita;
 import museu.dto.DadosVisitante;
 import museu.dto.ParticipanteCancelamento;
+import museu.dto.ResumoDiario;
 import museu.dto.UsuarioAutenticado;
 import museu.dto.VisitanteSessao;
 import museu.modelo.Agendamento;
@@ -587,26 +588,34 @@ public class AgendamentoServicoIT {
 		confirmarReservaParaConsulta();
 
 		ComparecimentoServico comparecimento = new ComparecimentoServico(provider);
+		RelatorioDiarioServico relatorio = new RelatorioDiarioServico(provider);
+
 		UsuarioAutenticado funcionario = new UsuarioAutenticado(7L, PerfilUsuario.FUNCIONARIO, museuId);
 
 		VisitanteSessao ana = comparecimento.listarVisitantes(funcionario, museuId, dataVisita, horarioId).stream()
 				.filter(visitante -> ANA.cpf().equals(visitante.cpf())).findFirst()
 				.orElseThrow(() -> new AssertionError("Ana deveria aparecer na sessão."));
 
+		// Ana e Bruno estão pendentes.
 		assertNull(ana.compareceu());
+		assertEquals(new ResumoDiario(1L, 2L, 0L), relatorio.consultar(funcionario, museuId, dataVisita));
 
+		// Ana recebe a marcação de presença.
 		comparecimento.registrarComparecimento(funcionario, ana.participacaoId(), true);
 
 		RegistroComparecimento primeiraMarcacao = buscarRegistroDaParticipacao(ana.participacaoId());
 
 		assertTrue(primeiraMarcacao.isCompareceu());
+		assertEquals(new ResumoDiario(1L, 2L, 1L), relatorio.consultar(funcionario, museuId, dataVisita));
 
+		// O funcionário corrige a marcação de Ana para ausência.
 		comparecimento.registrarComparecimento(funcionario, ana.participacaoId(), false);
 
 		RegistroComparecimento marcacaoCorrigida = buscarRegistroDaParticipacao(ana.participacaoId());
 
 		assertFalse(marcacaoCorrigida.isCompareceu());
 		assertEquals(primeiraMarcacao.getId(), marcacaoCorrigida.getId());
+		assertEquals(new ResumoDiario(1L, 2L, 0L), relatorio.consultar(funcionario, museuId, dataVisita));
 	}
 
 	@Test
@@ -632,6 +641,116 @@ public class AgendamentoServicoIT {
 
 		RegistroComparecimento registro = buscarRegistroDaParticipacao(participacaoId);
 		assertTrue(registro.isCompareceu(), "A presença deveria continuar confirmada após a tentativa recusada.");
+	}
+
+	@Test
+	public void deveContarUmaReservaComDoisVisitantesEUmaPresenca() {
+		confirmarReservaParaConsulta();
+
+		ComparecimentoServico comparecimento = new ComparecimentoServico(provider);
+		UsuarioAutenticado funcionario = new UsuarioAutenticado(7L, PerfilUsuario.FUNCIONARIO, museuId);
+
+		VisitanteSessao ana = comparecimento.listarVisitantes(funcionario, museuId, dataVisita, horarioId).stream()
+				.filter(visitante -> ANA.cpf().equals(visitante.cpf())).findFirst()
+				.orElseThrow(() -> new AssertionError("Ana deveria aparecer na sessão."));
+
+		comparecimento.registrarComparecimento(funcionario, ana.participacaoId(), true);
+
+		EntityManager manager = provider.getEntityManager();
+
+		try {
+			PessoaAgendadaDAO dao = new PessoaAgendadaDAO(manager);
+
+			ResumoDiario diaComReserva = dao.consultarResumoDiario(museuId, dataVisita);
+			assertEquals(new ResumoDiario(1L, 2L, 1L), diaComReserva);
+
+			ResumoDiario diaSemReserva = dao.consultarResumoDiario(museuId, dataVisita.plusDays(1));
+			assertEquals(new ResumoDiario(0L, 0L, 0L), diaSemReserva);
+		} finally {
+			manager.close();
+		}
+	}
+
+	@Test
+	public void deveRestringirRelatorioDiarioConformePerfilEMuseu() {
+		confirmarReservaParaConsulta();
+
+		RelatorioDiarioServico relatorio = new RelatorioDiarioServico(provider);
+
+		UsuarioAutenticado funcionarioDoMuseu = new UsuarioAutenticado(7L, PerfilUsuario.FUNCIONARIO, museuId);
+
+		UsuarioAutenticado admin = new UsuarioAutenticado(8L, PerfilUsuario.ADMIN, null);
+
+		UsuarioAutenticado funcionarioDeOutroMuseu = new UsuarioAutenticado(9L, PerfilUsuario.FUNCIONARIO,
+				buscarIdMuseuDaLoucura());
+
+		ResumoDiario esperado = new ResumoDiario(1L, 2L, 0L);
+
+		assertEquals(esperado, relatorio.consultar(funcionarioDoMuseu, museuId, dataVisita));
+
+		assertEquals(esperado, relatorio.consultar(admin, museuId, dataVisita));
+
+		assertThrows(SecurityException.class, () -> relatorio.consultar(funcionarioDeOutroMuseu, museuId, dataVisita));
+	}
+
+	@Test
+	public void deveAtualizarRelatorioAposCancelamentoIndividualETotal() {
+		UUID codigo = confirmarReservaParaConsulta();
+
+		RelatorioDiarioServico relatorio = new RelatorioDiarioServico(provider);
+		UsuarioAutenticado funcionario = new UsuarioAutenticado(7L, PerfilUsuario.FUNCIONARIO, museuId);
+
+		assertEquals(new ResumoDiario(1L, 2L, 0L), relatorio.consultar(funcionario, museuId, dataVisita));
+
+		ParticipanteCancelamento bruno = servico.buscarParticipantesParaCancelamento(codigo, EMAIL).stream()
+				.filter(participante -> BRUNO.cpf().equals(participante.cpf())).findFirst()
+				.orElseThrow(() -> new AssertionError("Bruno deveria estar na reserva."));
+
+		servico.cancelarParticipante(codigo, EMAIL, bruno.participacaoId());
+
+		assertEquals(new ResumoDiario(1L, 1L, 0L), relatorio.consultar(funcionario, museuId, dataVisita),
+				"A reserva de Ana deve continuar no relatório após o cancelamento de Bruno.");
+
+		servico.cancelarGrupo(codigo, EMAIL);
+
+		assertEquals(new ResumoDiario(0L, 0L, 0L), relatorio.consultar(funcionario, museuId, dataVisita),
+				"Após o cancelamento total, o dia deve ficar sem reservas no museu de teste.");
+	}
+
+	@Test
+	public void deveSomarParticipacoesDeDoisHorariosNoRelatorioDiario() {
+		// Primeira reserva, às 10h, com Ana e Bruno.
+		confirmarReservaParaConsulta();
+
+		// Segunda reserva, às 14h, apenas com Ana.
+		LocalTime horaTarde = LocalTime.of(14, 0);
+		Long horarioTardeId = criarHorarioDeTeste(horaTarde);
+
+		DadosVisita visitaTarde = new DadosVisita(museuId, horarioTardeId, dataVisita, horaTarde);
+
+		DadosConfirmacao confirmacao = new DadosConfirmacao(EMAIL, true, 1, 2L);
+
+		servico.confirmarAgendamento(visitaTarde, confirmacao, List.of(ANA), UUID.randomUUID());
+
+		UsuarioAutenticado funcionario = new UsuarioAutenticado(7L, PerfilUsuario.FUNCIONARIO, museuId);
+
+		RelatorioDiarioServico relatorio = new RelatorioDiarioServico(provider);
+		ComparecimentoServico comparecimento = new ComparecimentoServico(provider);
+
+		// As três participações ainda estão pendentes.
+		assertEquals(new ResumoDiario(2L, 3L, 0L), relatorio.consultar(funcionario, museuId, dataVisita));
+
+		List<VisitanteSessao> visitantesTarde = comparecimento.listarVisitantes(funcionario, museuId, dataVisita,
+				horarioTardeId);
+
+		assertEquals(1, visitantesTarde.size());
+
+		VisitanteSessao anaTarde = visitantesTarde.get(0);
+		assertEquals(ANA.cpf(), anaTarde.cpf());
+
+		comparecimento.registrarComparecimento(funcionario, anaTarde.participacaoId(), true);
+
+		assertEquals(new ResumoDiario(2L, 3L, 1L), relatorio.consultar(funcionario, museuId, dataVisita));
 	}
 
 	@AfterEach
@@ -663,13 +782,17 @@ public class AgendamentoServicoIT {
 
 			manager.createNativeQuery("""
 					DELETE FROM agendamento
-					WHERE horario_museu_id = ?1
-					""").setParameter(1, horarioId).executeUpdate();
+					WHERE horario_museu_id IN (
+					    SELECT id
+					    FROM horario_museu
+					    WHERE museu_id = ?1
+					)
+					""").setParameter(1, museuId).executeUpdate();
 
 			manager.createNativeQuery("""
 					DELETE FROM horario_museu
-					WHERE id = ?1 AND museu_id = ?2
-					""").setParameter(1, horarioId).setParameter(2, museuId).executeUpdate();
+					WHERE museu_id = ?1
+					""").setParameter(1, museuId).executeUpdate();
 
 			manager.createNativeQuery("""
 					DELETE FROM museu
@@ -790,6 +913,33 @@ public class AgendamentoServicoIT {
 					FROM RegistroComparecimento r
 					WHERE r.pessoaAgendada.id = :participacaoId
 					""", RegistroComparecimento.class).setParameter("participacaoId", participacaoId).getSingleResult();
+		} finally {
+			manager.close();
+		}
+	}
+
+	private Long criarHorarioDeTeste(LocalTime hora) {
+		EntityManager manager = provider.getEntityManager();
+
+		try {
+			EntityTransaction transacao = manager.getTransaction();
+
+			try {
+				transacao.begin();
+
+				Number id = (Number) manager.createNativeQuery("""
+						INSERT INTO horario_museu (museu_id, hora_inicio)
+						VALUES (?1, ?2)
+						RETURNING id
+						""").setParameter(1, museuId).setParameter(2, hora).getSingleResult();
+
+				transacao.commit();
+				return id.longValue();
+			} finally {
+				if (transacao.isActive()) {
+					transacao.rollback();
+				}
+			}
 		} finally {
 			manager.close();
 		}
