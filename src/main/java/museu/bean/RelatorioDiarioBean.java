@@ -1,13 +1,16 @@
 package museu.bean;
 
+import java.io.IOException;
 import java.io.Serializable;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import javax.annotation.PostConstruct;
 import javax.faces.application.FacesMessage;
+import javax.faces.context.ExternalContext;
 import javax.faces.context.FacesContext;
 import javax.faces.model.SelectItem;
 import javax.faces.view.ViewScoped;
@@ -22,6 +25,7 @@ import museu.dto.UsuarioAutenticado;
 import museu.modelo.Museu;
 import museu.modelo.PerfilUsuario;
 import museu.servico.ConsultaMuseuServico;
+import museu.servico.RelatorioDiarioPdf;
 import museu.servico.RelatorioDiarioServico;
 import museu.util.JPAProvider;
 
@@ -93,6 +97,47 @@ public class RelatorioDiarioBean implements Serializable {
 		}
 	}
 
+	public void baixarPdf() throws IOException {
+		if (resumo == null || museuId == null || dataVisita == null) {
+			exibirMensagem(FacesMessage.SEVERITY_WARN, "Consulte o relatório antes de baixar o PDF.");
+			return;
+		}
+
+		byte[] pdf;
+
+		try {
+			var museuPermitido = consultaMuseuServico.buscarMuseuPermitido(getUsuarioAutenticado(), museuId);
+
+			if (museuPermitido.isEmpty()) {
+				limparResumo();
+				exibirMensagem(FacesMessage.SEVERITY_WARN, "Este museu está indisponível para a sua conta.");
+				return;
+			}
+
+			String nomeMuseu = museuPermitido.get().getNome();
+
+			RelatorioDiarioPdf gerador = new RelatorioDiarioPdf();
+			pdf = gerador.gerar(nomeMuseu, dataVisita, resumo);
+
+		} catch (IOException | PersistenceException e) {
+			LOGGER.log(Level.WARNING, "Falha ao preparar o PDF do relatório diário.", e);
+			exibirMensagem(FacesMessage.SEVERITY_ERROR, "Não foi possível gerar o PDF. Tente novamente.");
+			return;
+		}
+
+		String nomeArquivo = "relatorio-museu-" + museuId + "-" + dataVisita + ".pdf";
+
+		FacesContext contexto = FacesContext.getCurrentInstance();
+		ExternalContext externo = contexto.getExternalContext();
+
+		externo.setResponseContentType("application/pdf");
+		externo.setResponseContentLength(pdf.length);
+		externo.setResponseHeader("Content-Disposition", "attachment; filename=\"" + nomeArquivo + "\"");
+
+		contexto.responseComplete();
+		externo.getResponseOutputStream().write(pdf);
+	}
+
 	public void limparResumo() {
 		resumo = null;
 	}
@@ -126,6 +171,10 @@ public class RelatorioDiarioBean implements Serializable {
 	}
 
 	public void setMuseuId(Long museuId) {
+		if (!Objects.equals(this.museuId, museuId)) {
+			limparResumo();
+		}
+
 		this.museuId = museuId;
 	}
 
@@ -134,11 +183,15 @@ public class RelatorioDiarioBean implements Serializable {
 	}
 
 	public void setDataVisita(LocalDate dataVisita) {
+		if (!Objects.equals(this.dataVisita, dataVisita)) {
+			limparResumo();
+		}
+
 		this.dataVisita = dataVisita;
 	}
 
 	public ResumoDiario getResumo() {
 		return resumo;
 	}
-	
-}//class RelatorioDiarioBean.
+
+}// class RelatorioDiarioBean.
