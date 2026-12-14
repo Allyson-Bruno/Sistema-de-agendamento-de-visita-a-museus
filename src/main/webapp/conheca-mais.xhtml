@@ -1,0 +1,76 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="http://xmlns.jcp.org/jsf/html"
+	xmlns:f="http://xmlns.jcp.org/jsf/core"
+	xmlns:ui="http://xmlns.jcp.org/jsf/facelets"
+	xmlns:pt="http://xmlns.jcp.org/jsf/passthrough"
+	template="/WEB-INF/templates/base.xhtml">
+
+	<ui:define name="titulo">Conheça mais | Visita Museu</ui:define>
+
+	<ui:define name="conteudo">
+		<h1 class="display-6 fw-bold text-center mb-4">Conheça os museus
+			de Barbacena</h1>
+
+		<div class="row g-4">
+
+			<!-- Museu Municipal de Barbacena -->
+			<div class="col-12 col-md-6">
+				<article class="card cartao-museu h-100 shadow-sm">
+
+					<div class="ratio ratio-16x9">
+						<h:graphicImage library="img" name="museumunicipal.jpg"
+							alt="Casarão branco com janelas azuis do Museu Municipal de Barbacena."
+							styleClass="card-img-top foto-museu" />
+					</div>
+
+					<div class="card-body d-flex flex-column p-4">
+						<h2 class="card-title h4 fw-bold">Museu Municipal de
+							Barbacena</h2>
+
+						<p class="card-text mb-4">Inaugurado em 1999 em um casarão
+							colonial restaurado, o Museu Municipal preserva a memória de
+							Barbacena. Seu acervo reúne peças que moradores e famílias da
+							cidade doaram ou emprestaram ao museu.</p>
+
+						<h:link outcome="/agendamento" value="Agende sua visita"
+							pt:aria-label="Agende sua visita ao Museu Municipal de Barbacena"
+							styleClass="btn btn-agendar fw-semibold mt-auto align-self-start">
+							<f:param name="museu" value="municipal" />
+						</h:link>
+					</div>
+
+				</article>
+			</div>
+
+			<!-- Museu da Loucura -->
+			<div class="col-12 col-md-6">
+				<article class="card cartao-museu h-100 shadow-sm">
+
+					<div class="ratio ratio-16x9">
+						<h:graphicImage library="img" name="museudaloucura.jpg"
+							alt="Fachada do Museu da Loucura com a torre do relógio."
+							styleClass="card-img-top foto-museu foto-loucura" />
+					</div>
+
+					<div class="card-body d-flex flex-column p-4">
+						<h2 class="card-title h4 fw-bold">Museu da Loucura</h2>
+
+						<p class="card-text mb-4">Inaugurado em 1996, o Museu da
+							Loucura preserva a memória das pessoas internadas no antigo
+							Hospital Colônia de Barbacena. Fotografias, objetos e vídeos
+							contam a história da instituição e das mudanças no cuidado em
+							saúde mental.</p>
+
+						<h:link outcome="/agendamento" value="Agende sua visita"
+							pt:aria-label="Agende sua visita ao Museu da Loucura"
+							styleClass="btn btn-agendar fw-semibold mt-auto align-self-start">
+							<f:param name="museu" value="loucura" />
+						</h:link>
+					</div>
+
+				</article>
+			</div>
+
+		</div>
+	</ui:define>
+</ui:composition>

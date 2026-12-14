@@ -1,31 +1,98 @@
 :root {
-    --museu-marinho: #14243a;
-    --museu-azul: #003e8f;
-    --museu-dourado: #ffd482;
-    --museu-azul-claro: #add0ff;
-    --museu-ocre: #8f5e01;
-    --museu-marrom: #4f3b15;
+	--museu-marinho: #14243a;
+	--museu-azul: #003e8f;
+	--museu-dourado: #ffd482;
+	--museu-azul-claro: #add0ff;
+	--museu-ocre: #8f5e01;
+	--museu-marrom: #4f3b15;
 }
 
 body {
-    color: var(--museu-marinho);
-    background-color: white;
+	color: var(--museu-marinho);
+	background-color: white;
 }
 
-.cabecalho-site,
-.rodape-site {
-    color: white;
-    background-color: var(--museu-marinho);
+.cabecalho-site, .rodape-site {
+	color: white;
+	background-color: var(--museu-marinho);
 }
 
 .btn-agendar {
-    --bs-btn-color: var(--museu-marinho);
-    --bs-btn-bg: var(--museu-dourado);
-    --bs-btn-border-color: var(--museu-ocre);
+	--bs-btn-color: var(--museu-marinho);
+	--bs-btn-bg: var(--museu-dourado);
+	--bs-btn-border-color: var(--museu-ocre);
+	--bs-btn-hover-color: white;
+	--bs-btn-hover-bg: var(--museu-azul);
+	--bs-btn-hover-border-color: var(--museu-azul);
+	--bs-btn-active-color: white;
+	--bs-btn-active-bg: var(--museu-marinho);
+	--bs-btn-active-border-color: var(--museu-marinho);
+	--bs-btn-focus-shadow-rgb: 0, 62, 143;
+}
+
+.cabecalho-site .navbar {
+	--bs-navbar-color: white;
+	--bs-navbar-hover-color: var(--museu-dourado);
+	--bs-navbar-active-color: var(--museu-dourado);
+}
+
+.cartao-museu {
+	--bs-card-color: var(--museu-marinho);
+	--bs-card-title-color: var(--museu-azul);
+}
+
+.foto-museu {
+	object-fit: cover;
+	object-position: center;
+}
+
+.foto-loucura {
+	object-position: center top;
+}
+
+.link-social {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 50%;
+}
+
+.icone-social {
+	display: block;
+	width: 24px;
+	height: 24px;
+	object-fit: contain;
+}
+
+.link-social:hover, .link-social:focus-visible {
+	background-color: var(--museu-azul);
+}
+
+.link-social:focus-visible {
+	outline: 3px solid var(--museu-dourado);
+	outline-offset: 2px;
+}
+
+.rodape-site .icone-github {
+	width: 40px;
+	height: auto;
+}
+
+.cartao-login {
+    width: 100%;
+    max-width: 22rem;
+    color: var(--museu-marinho);
+}
+.btn-museu {
+    --bs-btn-color: white;
+    --bs-btn-bg: var(--museu-azul);
+    --bs-btn-border-color: var(--museu-azul);
 
     --bs-btn-hover-color: white;
-    --bs-btn-hover-bg: var(--museu-azul);
-    --bs-btn-hover-border-color: var(--museu-azul);
+    --bs-btn-hover-bg: var(--museu-marinho);
+    --bs-btn-hover-border-color: var(--museu-marinho);
 
     --bs-btn-active-color: white;
     --bs-btn-active-bg: var(--museu-marinho);

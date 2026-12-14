@@ -102,11 +102,46 @@ public class AgendamentoBean implements Serializable {
 	@PostConstruct
 	public void carregarMuseus() {
 		EntityManager manager = provider.getEntityManager();
+
 		try {
 			museus = new DaoGenerico<>(manager, Museu.class).listarTodos().stream()
 					.map(museu -> new SelectItem(museu.getId(), museu.getNome())).toList();
 		} finally {
 			manager.close();
+		}
+
+		selecionarMuseuDoLink();
+	}
+
+	private void selecionarMuseuDoLink() {
+		FacesContext contexto = FacesContext.getCurrentInstance();
+
+		if (contexto == null || contexto.isPostback()) {
+			return;
+		}
+
+		String codigo = contexto.getExternalContext().getRequestParameterMap().get("museu");
+
+		if (codigo == null) {
+			return;
+		}
+
+		String nomeMuseu = switch (codigo) {
+		case "municipal" -> "Museu Municipal de Barbacena";
+		case "loucura" -> "Museu da Loucura";
+		default -> null;
+		};
+
+		if (nomeMuseu == null) {
+			return;
+		}
+
+		for (SelectItem opcao : museus) {
+			if (nomeMuseu.equals(opcao.getLabel())) {
+				museuId = (Long) opcao.getValue();
+				carregarHorarios();
+				return;
+			}
 		}
 	}
 
@@ -294,10 +329,10 @@ public class AgendamentoBean implements Serializable {
 				vagasDisponiveis);
 
 		try {
-			
+
 			codigoConfirmado = agendamentoServico.confirmarAgendamento(visita, confirmacao, visitantes,
 					codigoSolicitacao);
-			
+
 			enviarComprovante(codigoConfirmado);
 
 			FacesContext contexto = FacesContext.getCurrentInstance();
@@ -318,9 +353,9 @@ public class AgendamentoBean implements Serializable {
 	}
 
 	private void enviarComprovante(UUID codigo) {
-		
+
 		try {
-			
+
 			DadosComprovante comprovante = agendamentoServico.buscarComprovante(codigo)
 					.orElseThrow(() -> new IllegalStateException("Comprovante não encontrado após a confirmação."));
 

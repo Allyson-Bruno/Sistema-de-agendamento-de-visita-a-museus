@@ -9,17 +9,15 @@
 
 	<title><ui:insert name="titulo">Visita Museu</ui:insert></title>
 
-	<h:outputStylesheet library="vendor" name="bootstrap/bootstrap.min.css" />
+	<h:outputStylesheet library="vendor"
+		name="bootstrap/css/bootstrap.min.css" />
 	<h:outputStylesheet library="css" name="site.css" />
 </h:head>
 
 <h:body styleClass="d-flex flex-column min-vh-100">
 
-	<header class="cabecalho-site py-3">
-		<div class="container">
-			<h:link outcome="/index" value="Visita Museu"
-				styleClass="text-white text-decoration-none fs-4 fw-bold" />
-		</div>
+	<header class="cabecalho-site">
+		<ui:include src="/WEB-INF/includes/menu.xhtml" />
 	</header>
 
 	<main id="conteudo" class="container flex-grow-1 py-5">
@@ -27,12 +25,33 @@
 	</main>
 
 	<footer class="rodape-site py-3">
-		<div class="container text-center">Desenvolvido por Allyson
-			Bruno Batista Santos</div>
+		<div
+			class="container d-flex flex-column flex-md-row
+                align-items-center justify-content-center gap-2 gap-md-3">
+
+			<p class="mb-0 text-center">Desenvolvido por Allyson Bruno
+				Batista Santos</p>
+
+			<div class="d-flex align-items-center gap-2">
+
+				<a href="https://github.com/Allyson-Bruno" class="link-social"
+					target="_blank" rel="noopener noreferrer"
+					aria-label="GitHub de Allyson Bruno Batista Santos (abre em nova aba)">
+					<h:graphicImage library="img" name="github.png" alt="" width="40"
+						styleClass="icone-social icone-github" />
+				</a> <a href="https://www.linkedin.com/in/allyson-bruno-0563a7392/"
+					class="link-social" target="_blank" rel="noopener noreferrer"
+					aria-label="LinkedIn de Allyson Bruno Batista Santos (abre em nova aba)">
+					<h:graphicImage library="img" name="linkedin.png" alt=""
+						styleClass="icone-social" />
+				</a>
+
+			</div>
+		</div>
 	</footer>
 
 	<h:outputScript library="vendor"
-		name="bootstrap/bootstrap.bundle.min.js" target="body" />
+		name="bootstrap/js/bootstrap.bundle.min.js" target="body" />
 
 </h:body>
 </html>

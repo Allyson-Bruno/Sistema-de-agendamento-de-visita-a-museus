@@ -1,68 +1,194 @@
-<!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml"
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
 	xmlns:h="http://xmlns.jcp.org/jsf/html"
-	xmlns:f="http://xmlns.jcp.org/jsf/core" lang="pt-BR">
+	xmlns:f="http://xmlns.jcp.org/jsf/core"
+	xmlns:ui="http://xmlns.jcp.org/jsf/facelets"
+	xmlns:pt="http://xmlns.jcp.org/jsf/passthrough"
+	template="/WEB-INF/templates/base.xhtml">
 
-<h:head>
-	<title>Cancelar visita</title>
-</h:head>
+	<ui:define name="titulo">Cancelar agendamento | Visita Museu</ui:define>
 
-<h:body>
-	<h1>Cancelar visita</h1>
+	<ui:define name="conteudo">
 
-	<h:form id="formCancelamento">
-		<h:panelGroup id="mensagens" layout="block">
-			<h:messages />
-		</h:panelGroup>
+		<h1 class="h2 fw-bold text-center mb-4">Cancelar agendamento</h1>
 
-		<div>
-			<h:outputLabel for="codigo" value="Código de confirmação" />
-			<h:inputText id="codigo" value="#{cancelamentoBean.codigoInformado}" />
-		</div>
+		<h:form id="formCancelamento"
+			styleClass="col-12 col-lg-10 col-xl-9 mx-auto">
 
-		<div>
-			<h:outputLabel for="email" value="E-mail do responsável" />
-			<h:inputText id="email" value="#{cancelamentoBean.emailInformado}" />
-		</div>
+			<!-- Avisos visíveis durante a rolagem -->
+			<h:panelGroup id="mensagens" layout="block" styleClass="sticky-top"
+				pt:aria-live="polite">
 
-		<h:commandButton value="Buscar reserva"
-			action="#{cancelamentoBean.buscarReserva}">
-			<f:ajax execute="@form" render="mensagens resultado" />
-		</h:commandButton>
+				<h:messages styleClass="list-unstyled mb-0"
+					infoClass="alert alert-success shadow-sm"
+					warnClass="alert alert-warning shadow-sm"
+					errorClass="alert alert-danger shadow-sm"
+					fatalClass="alert alert-danger shadow-sm" />
 
-		<h:panelGroup id="resultado" layout="block">
-			<h:panelGroup layout="block"
-				rendered="#{not empty cancelamentoBean.participantes}">
-				<h2>Visitantes da reserva</h2>
-
-				<h:dataTable value="#{cancelamentoBean.participantes}"
-					var="participante">
-					<h:column>
-						<f:facet name="header">Nome</f:facet>
-						<h:outputText value="#{participante.nome()}" />
-					</h:column>
-
-					<h:column>
-						<f:facet name="header">CPF</f:facet>
-						<h:outputText value="#{participante.cpf()}" />
-					</h:column>
-
-					<h:column>
-						<f:facet name="header">Ação</f:facet>
-
-						<h:commandLink value="Cancelar visitante"
-							action="#{cancelamentoBean.cancelarParticipante}"
-							onclick="if (!confirm('Cancelar a participação deste visitante? Se for o último, a reserva será encerrada.')) return false;">
-							<f:param name="participacaoId"
-								value="#{participante.participacaoId()}" />
-						</h:commandLink>
-					</h:column>
-				</h:dataTable>
-				<h:commandButton value="Cancelar todo o grupo"
-					action="#{cancelamentoBean.cancelarGrupo}"
-					onclick="if (!confirm('Cancelar a reserva de todos os visitantes deste grupo?')) return false;" />
 			</h:panelGroup>
-		</h:panelGroup>
-	</h:form>
-</h:body>
-</html>
+
+			<!-- Busca da reserva -->
+			<h:panelGroup id="painelBusca" layout="block">
+
+				<section class="card shadow-sm mb-4" aria-labelledby="tituloBusca">
+
+					<div class="card-body p-3 p-md-4">
+
+						<h2 id="tituloBusca" class="h5 fw-bold mb-3">
+							<h:outputText
+								value="#{empty cancelamentoBean.participantes
+                                                   ? 'Localizar reserva'
+                                                   : 'Reserva localizada'}" />
+						</h2>
+
+						<ui:fragment rendered="#{empty cancelamentoBean.participantes}">
+							<p class="mb-3">Informe o código do comprovante e o e-mail
+								usado no agendamento. Buscar a reserva não cancela a visita.</p>
+						</ui:fragment>
+
+						<div class="row g-3">
+
+							<div class="col-12 col-lg-7">
+								<h:outputLabel for="codigo" value="Código de confirmação"
+									styleClass="form-label fw-semibold" />
+
+								<h:inputText id="codigo"
+									value="#{cancelamentoBean.codigoInformado}"
+									readonly="#{not empty cancelamentoBean.participantes}"
+									autocomplete="off" pt:spellcheck="false"
+									styleClass="form-control font-monospace" />
+							</div>
+
+							<div class="col-12 col-lg-5">
+								<h:outputLabel for="email" value="E-mail do responsável"
+									styleClass="form-label fw-semibold" />
+
+								<h:inputText id="email"
+									value="#{cancelamentoBean.emailInformado}"
+									readonly="#{not empty cancelamentoBean.participantes}"
+									pt:type="email" autocomplete="email" maxlength="254"
+									styleClass="form-control" />
+							</div>
+
+						</div>
+
+						<div class="d-grid d-sm-flex mt-3">
+
+							<h:commandButton value="Buscar reserva"
+								action="#{cancelamentoBean.buscarReserva}"
+								rendered="#{empty cancelamentoBean.participantes}"
+								styleClass="btn btn-primary btn-museu fw-semibold">
+
+								<f:ajax execute="@form" render="mensagens painelBusca resultado" />
+							</h:commandButton>
+
+							<h:link outcome="/cancelamento" value="Buscar outra reserva"
+								rendered="#{not empty cancelamentoBean.participantes}"
+								styleClass="btn btn-outline-dark" />
+
+						</div>
+
+					</div>
+				</section>
+
+			</h:panelGroup>
+
+			<!-- O painel externo permanece disponível para o AJAX. -->
+			<h:panelGroup id="resultado" layout="block">
+
+				<ui:fragment rendered="#{not empty cancelamentoBean.participantes}">
+
+					<section class="card shadow-sm mb-4"
+						aria-labelledby="tituloVisitantes">
+
+						<div class="card-body p-3 p-md-4">
+
+							<h2 id="tituloVisitantes" class="h5 fw-bold mb-3">
+								Visitantes da reserva</h2>
+
+							<ui:fragment
+								rendered="#{cancelamentoBean.participantes.size() gt 1}">
+								<p>
+									Para cancelar a participação de uma pessoa, clique em <strong>Remover
+										visitante</strong> na linha correspondente. Os demais visitantes mantêm
+									a reserva e o mesmo código.
+								</p>
+							</ui:fragment>
+
+							<div class="table-responsive">
+
+								<h:dataTable value="#{cancelamentoBean.participantes}"
+									var="participante"
+									styleClass="table table-striped align-middle mb-0">
+
+									<h:column>
+										<f:facet name="header">Nome</f:facet>
+										<h:outputText value="#{participante.nome()}" />
+									</h:column>
+
+									<h:column>
+										<f:facet name="header">CPF</f:facet>
+										<h:outputText value="#{participante.cpf()}"
+											styleClass="text-nowrap" />
+									</h:column>
+
+									<h:column
+										rendered="#{cancelamentoBean.participantes.size() gt 1}">
+										<f:facet name="header">Ação</f:facet>
+
+										<h:commandLink value="Remover visitante"
+											action="#{cancelamentoBean.cancelarParticipante}"
+											styleClass="btn btn-outline-danger btn-sm"
+											pt:aria-label="Remover #{participante.nome()} da reserva"
+											onclick="if (!confirm('Cancelar a participação deste visitante? Se for o último, a reserva será encerrada.')) return false;">
+
+											<f:param name="participacaoId"
+												value="#{participante.participacaoId()}" />
+										</h:commandLink>
+									</h:column>
+
+								</h:dataTable>
+
+							</div>
+
+							<!-- Cancelamento total separado das ações individuais -->
+							<div class="border-top mt-4 pt-3">
+
+								<p id="avisoCancelamento" class="mb-3">
+									<h:outputText
+										rendered="#{cancelamentoBean.participantes.size() eq 1}"
+										value="Esta reserva tem apenas um visitante. Ao cancelar, você encerra o agendamento e libera a vaga." />
+
+									<h:outputText
+										rendered="#{cancelamentoBean.participantes.size() gt 1}"
+										value="Cancelar todo o grupo encerra o agendamento e libera as vagas de todos os visitantes da lista." />
+								</p>
+
+								<div class="d-grid d-sm-flex gap-2">
+
+									<h:link outcome="/index"
+										value="Manter reserva e voltar ao início"
+										styleClass="btn btn-outline-dark" />
+
+									<h:commandButton
+										value="#{cancelamentoBean.participantes.size() eq 1
+                                                 ? 'Cancelar reserva'
+                                                 : 'Cancelar todo o grupo'}"
+										action="#{cancelamentoBean.cancelarGrupo}"
+										styleClass="btn btn-danger fw-semibold"
+										pt:aria-describedby="avisoCancelamento"
+										onclick="if (!confirm('Deseja encerrar esta reserva e liberar todas as vagas do agendamento?')) return false;" />
+
+								</div>
+							</div>
+
+						</div>
+					</section>
+
+				</ui:fragment>
+
+			</h:panelGroup>
+
+		</h:form>
+
+	</ui:define>
+</ui:composition>

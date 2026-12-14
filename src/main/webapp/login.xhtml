@@ -1,41 +1,82 @@
-<!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml"
-	xmlns:h="http://xmlns.jcp.org/jsf/html" lang="pt-BR">
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="http://xmlns.jcp.org/jsf/html"
+	xmlns:ui="http://xmlns.jcp.org/jsf/facelets"
+	template="/WEB-INF/templates/base.xhtml">
 
-<h:head>
-	<title>Acesso administrativo</title>
-</h:head>
+	<ui:define name="titulo">Acesso administrativo | Visita Museu</ui:define>
 
-<h:body>
-	<h1>Acesso administrativo</h1>
+	<ui:define name="conteudo">
 
-	<h:messages />
+		<section class="card cartao-login mx-auto shadow-sm"
+			style="width: 100%; max-width: 360px; border-radius: 12px;"
+			aria-labelledby="tituloLogin">
 
-	<h:form id="formLogin"
-		rendered="#{empty sessionScope.usuarioAutenticado}">
-		<div>
-			<h:outputLabel for="login" value="Login" />
-			<h:inputText id="login" value="#{loginBean.login}" required="true"
-				requiredMessage="Informe o login." />
-		</div>
+			<div class="card-body p-4">
 
-		<div>
-			<h:outputLabel for="senha" value="Senha" />
-			<h:inputSecret id="senha" value="#{loginBean.senha}" required="true"
-				requiredMessage="Informe a senha." />
-		</div>
+				<h1 id="tituloLogin" class="h3 fw-bold text-center mb-4">
+					Acesso administrativo</h1>
 
-		<h:commandButton value="Entrar" action="#{loginBean.entrar}" />
-	</h:form>
+				<!-- Mensagens enviadas pelo LoginBean -->
+				<div role="alert">
+					<h:messages globalOnly="true" styleClass="list-unstyled mb-0"
+						warnClass="alert alert-warning" errorClass="alert alert-danger" />
+				</div>
 
-	<h:form id="formSessao"
-		rendered="#{not empty sessionScope.usuarioAutenticado}">
-		<p>
-			Sessão iniciada. Perfil:
-			<h:outputText value="#{sessionScope.usuarioAutenticado.perfil()}" />
-		</p>
+				<!-- Visitante que ainda não entrou -->
+				<h:form id="formLogin"
+					rendered="#{empty sessionScope.usuarioAutenticado}">
 
-		<h:commandButton value="Sair" action="#{loginBean.sair}" />
-	</h:form>
-</h:body>
-</html>
+					<div class="mb-3">
+						<h:outputLabel for="login" value="Login"
+							styleClass="form-label fw-semibold" />
+
+						<h:inputText id="login" value="#{loginBean.login}"
+							styleClass="form-control" autocomplete="username" required="true"
+							requiredMessage="Informe o login." />
+
+						<h:message for="login" styleClass="text-danger small" />
+					</div>
+
+					<div class="mb-4">
+						<h:outputLabel for="senha" value="Senha"
+							styleClass="form-label fw-semibold" />
+
+						<h:inputSecret id="senha" value="#{loginBean.senha}"
+							styleClass="form-control" autocomplete="current-password"
+							redisplay="false" required="true"
+							requiredMessage="Informe a senha." />
+
+						<h:message for="senha" styleClass="text-danger small" />
+					</div>
+
+					<h:commandButton value="Entrar" action="#{loginBean.entrar}"
+						styleClass="btn btn-primary btn-museu w-100 fw-semibold" />
+						
+				</h:form>
+
+				<!-- Usuário que abriu a página com a sessão ativa -->
+				<h:form id="formSessao"
+					rendered="#{not empty sessionScope.usuarioAutenticado}">
+
+					<p class="text-center mb-4">
+						Você já está conectado com o perfil de <strong> <h:outputText
+								value="#{sessionScope.usuarioAutenticado.perfil() eq 'ADMIN' ? 'administrador' : 'funcionário'}" />
+						</strong>.
+					</p>
+
+					<div class="d-grid gap-2">
+						<h:link outcome="/admin/inicio"
+							value="Acessar painel administrativo"
+							styleClass="btn btn-museu fw-semibold" />
+
+						<h:commandButton value="Sair" action="#{loginBean.sair}"
+							styleClass="btn btn-outline-dark" />
+					</div>
+
+				</h:form>
+
+			</div>
+		</section>
+
+	</ui:define>
+</ui:composition>

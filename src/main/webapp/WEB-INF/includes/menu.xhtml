@@ -1,0 +1,87 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="http://xmlns.jcp.org/jsf/html"
+	xmlns:ui="http://xmlns.jcp.org/jsf/facelets">
+
+	<nav class="navbar navbar-expand-xl" data-bs-theme="dark"
+		aria-label="Menu principal">
+
+		<div class="container">
+
+			<h:link outcome="/index" value="Visita Museu"
+				styleClass="navbar-brand fs-4 fw-bold" />
+
+			<button type="button" class="navbar-toggler"
+				data-bs-toggle="collapse" data-bs-target="#menuPrincipal"
+				aria-controls="menuPrincipal" aria-expanded="false"
+				aria-label="Abrir ou fechar o menu">
+				<span class="navbar-toggler-icon"></span>
+			</button>
+
+			<div id="menuPrincipal" class="collapse navbar-collapse">
+				<ul class="navbar-nav ms-auto align-items-xl-center gap-xl-2">
+
+					<!-- Opções disponíveis para todos -->
+					<li class="nav-item"><h:link outcome="/index" value="Início"
+							styleClass="nav-link #{view.viewId eq '/index.xhtml' ? 'active' : ''}" />
+					</li>
+
+					<li class="nav-item"><h:link outcome="/conheca-mais"
+							value="Conheça mais"
+							styleClass="nav-link #{view.viewId eq '/conheca-mais.xhtml' ? 'active' : ''}" />
+					</li>
+
+					<li class="nav-item"><h:link outcome="/agendamento"
+							value="Agendar visita" styleClass="nav-link" /></li>
+
+					<li class="nav-item"><h:link outcome="/cancelamento"
+							value="Cancelar agendamento" styleClass="nav-link" /></li>
+
+					<!-- Visitante sem login -->
+					<ui:fragment rendered="#{empty sessionScope.usuarioAutenticado}">
+						<li class="nav-item"><h:link outcome="/login" value="Entrar"
+								styleClass="btn btn-outline-light my-2 my-xl-0" /></li>
+					</ui:fragment>
+
+					<!-- Funcionário ou administrador -->
+					<ui:fragment
+						rendered="#{not empty sessionScope.usuarioAutenticado}">
+
+						<li class="nav-item dropdown">
+							<button type="button" class="nav-link dropdown-toggle"
+								data-bs-toggle="dropdown" aria-expanded="false">Área
+								administrativa</button>
+
+							<ul class="dropdown-menu dropdown-menu-end">
+								<li><h:link outcome="/admin/inicio"
+										value="Painel administrativo" styleClass="dropdown-item" /></li>
+
+								<li><h:link outcome="/admin/comparecimento"
+										value="Comparecimento" styleClass="dropdown-item" /></li>
+
+								<li><h:link outcome="/admin/relatorio-diario"
+										value="Relatório diário" styleClass="dropdown-item" /></li>
+
+								<!-- Opção exclusiva do administrador -->
+								<ui:fragment
+									rendered="#{sessionScope.usuarioAutenticado.perfil() eq 'ADMIN'}">
+									<li><h:link outcome="/admin/cadastro-funcionario"
+											value="Cadastrar funcionário" styleClass="dropdown-item" />
+									</li>
+								</ui:fragment>
+							</ul>
+						</li>
+
+						<li class="nav-item"><h:form id="formSairMenu"
+								styleClass="m-0">
+								<h:commandButton value="Sair" action="#{loginBean.sair}"
+									styleClass="btn btn-outline-light my-2 my-xl-0" />
+							</h:form></li>
+
+					</ui:fragment>
+
+				</ul>
+			</div>
+		</div>
+	</nav>
+
+</ui:composition>
