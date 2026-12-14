@@ -1,36 +1,107 @@
-<!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml"
-	xmlns:h="http://xmlns.jcp.org/jsf/html" lang="pt-BR"
-	xmlns:f="http://xmlns.jcp.org/jsf/core">
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="http://xmlns.jcp.org/jsf/html"
+	xmlns:ui="http://xmlns.jcp.org/jsf/facelets"
+	template="/WEB-INF/templates/base.xhtml">
 
-<h:head>
-	<title>Área administrativa</title>
-</h:head>
+	<ui:define name="titulo">Área administrativa | Visita Museu</ui:define>
 
-<h:body>
-	<h1>Área administrativa</h1>
+	<ui:define name="conteudo">
 
-	<p>
-		Perfil:
-		<h:outputText value="#{sessionScope.usuarioAutenticado.perfil()}" />
-	</p>
+		<div class="text-center mb-4">
 
-	<h:panelGroup layout="block"
-		rendered="#{sessionScope.usuarioAutenticado.perfil() eq 'ADMIN'}">
-		<h:link value="Cadastrar funcionário"
-			outcome="/admin/cadastro-funcionario" />
-	</h:panelGroup>
+			<h1 class="h2 fw-bold mb-3">Área administrativa</h1>
 
-	<p>
-		<h:link value="Comparecimento" outcome="/admin/comparecimento" />
-	</p>
+			<p class="mb-2">
+				Perfil:
+				<h:outputText
+					value="#{sessionScope.usuarioAutenticado.perfil() eq 'ADMIN'
+                             ? 'Administrador' : 'Funcionário'}"
+					styleClass="fw-semibold" />
+			</p>
 
-	<p>
-		<h:link value="Relatório diário" outcome="/admin/relatorio-diario" />
-	</p>
+			<p class="text-body-secondary mb-0">
+				<h:outputText
+					rendered="#{sessionScope.usuarioAutenticado.perfil() eq 'ADMIN'}"
+					 />
 
-	<h:form>
-		<h:commandButton value="Sair" action="#{loginBean.sair}" />
-	</h:form>
-</h:body>
-</html>
+				<h:outputText
+					rendered="#{sessionScope.usuarioAutenticado.perfil() eq 'FUNCIONARIO'}"
+					 />
+			</p>
+
+		</div>
+
+		<div class="row g-4 justify-content-center">
+
+			<!-- Comparecimento -->
+			<div class="col-12 col-md-6 col-lg-4">
+				<section class="card h-100 shadow-sm"
+					aria-labelledby="tituloComparecimento">
+
+					<div class="card-body d-flex flex-column p-4">
+
+						<h2 id="tituloComparecimento" class="h5 fw-bold mb-3">
+							Comparecimento</h2>
+
+						<p class="mb-4">Consulte os visitantes agendados por data e
+							horário e registre quem compareceu à visita.</p>
+
+						<h:link outcome="/admin/comparecimento"
+							value="Registrar comparecimento"
+							styleClass="btn btn-primary btn-museu fw-semibold mt-auto" />
+
+					</div>
+				</section>
+			</div>
+
+			<!-- Relatório diário -->
+			<div class="col-12 col-md-6 col-lg-4">
+				<section class="card h-100 shadow-sm"
+					aria-labelledby="tituloRelatorio">
+
+					<div class="card-body d-flex flex-column p-4">
+
+						<h2 id="tituloRelatorio" class="h5 fw-bold mb-3">Relatório
+							diário</h2>
+
+						<p class="mb-4">Escolha uma data para consultar o relatório de
+							visitas do museu e baixá-lo em PDF.</p>
+
+						<h:link outcome="/admin/relatorio-diario"
+							value="Consultar relatório"
+							styleClass="btn btn-primary btn-museu fw-semibold mt-auto" />
+
+					</div>
+				</section>
+			</div>
+
+			<!-- Cadastro exclusivo do administrador -->
+			<ui:fragment
+				rendered="#{sessionScope.usuarioAutenticado.perfil() eq 'ADMIN'}">
+
+				<div class="col-12 col-md-6 col-lg-4">
+					<section class="card h-100 shadow-sm"
+						aria-labelledby="tituloCadastro">
+
+						<div class="card-body d-flex flex-column p-4">
+
+							<h2 id="tituloCadastro" class="h5 fw-bold mb-3">Cadastro de
+								funcionário</h2>
+
+							<p class="mb-4">Crie uma conta de funcionário e vincule-a ao
+								museu em que ele trabalha.</p>
+
+							<h:link outcome="/admin/cadastro-funcionario"
+								value="Cadastrar funcionário"
+								styleClass="btn btn-primary btn-museu fw-semibold mt-auto" />
+
+						</div>
+					</section>
+				</div>
+
+			</ui:fragment>
+
+		</div>
+
+	</ui:define>
+</ui:composition>

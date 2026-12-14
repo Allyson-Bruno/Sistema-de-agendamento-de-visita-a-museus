@@ -1,129 +1,206 @@
-<!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml"
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
 	xmlns:h="http://xmlns.jcp.org/jsf/html"
 	xmlns:f="http://xmlns.jcp.org/jsf/core"
-	xmlns:pt="http://xmlns.jcp.org/jsf/passthrough" lang="pt-BR">
+	xmlns:ui="http://xmlns.jcp.org/jsf/facelets"
+	xmlns:pt="http://xmlns.jcp.org/jsf/passthrough"
+	template="/WEB-INF/templates/base.xhtml">
 
-<h:head>
-	<title>Comparecimento</title>
-</h:head>
+	<ui:define name="titulo">Comparecimento | Visita Museu</ui:define>
 
-<h:body>
-	<h1>Comparecimento</h1>
+	<ui:define name="conteudo">
 
-	<h:form id="formComparecimento">
+		<h1 class="h2 fw-bold text-center mb-4">Comparecimento</h1>
 
-		<h:panelGroup layout="block"
-			rendered="#{comparecimentoBean.administrador}">
-			<h:outputLabel for="museu" value="Museu" />
+		<h:form id="formComparecimento" styleClass="col-12 col-xl-10 mx-auto">
 
-			<h:selectOneMenu id="museu" value="#{comparecimentoBean.museuId}">
-				<f:selectItem itemLabel="Selecione um museu" itemValue="#{null}"
-					noSelectionOption="true" />
-				<f:selectItems value="#{comparecimentoBean.museus}" />
+			<h:panelGroup id="mensagens" layout="block" styleClass="sticky-top"
+				pt:aria-live="polite">
 
-				<f:ajax execute="@this"
-					listener="#{comparecimentoBean.carregarHorarios}"
-					render="painelHorario painelResultado mensagens" />
-			</h:selectOneMenu>
-		</h:panelGroup>
+				<h:messages styleClass="list-unstyled mb-0"
+					infoClass="alert alert-success shadow-sm"
+					warnClass="alert alert-warning shadow-sm"
+					errorClass="alert alert-danger shadow-sm"
+					fatalClass="alert alert-danger shadow-sm" />
 
-		<h:panelGroup layout="block"
-			rendered="#{not comparecimentoBean.administrador}">
-			<h:outputText value="Museu: " />
-			<h:outputText value="#{comparecimentoBean.nomeMuseuFuncionario}" />
-		</h:panelGroup>
-
-		<div>
-			<h:outputLabel for="dataVisita" value="Data da visita" />
-
-			<h:inputText id="dataVisita" value="#{comparecimentoBean.dataVisita}"
-				pt:type="date">
-				<f:convertDateTime type="localDate" pattern="yyyy-MM-dd" />
-
-				<f:ajax event="change" execute="@this"
-					listener="#{comparecimentoBean.limparConsulta}"
-					render="painelResultado mensagens" />
-			</h:inputText>
-		</div>
-
-		<h:panelGroup id="painelHorario" layout="block">
-			<h:outputLabel for="horario" value="Horário" />
-
-			<h:selectOneMenu id="horario" value="#{comparecimentoBean.horarioId}"
-				disabled="#{empty comparecimentoBean.horarios}">
-				<f:selectItem itemLabel="Selecione um horário" itemValue="#{null}"
-					noSelectionOption="true" />
-				<f:selectItems value="#{comparecimentoBean.horarios}" />
-
-				<f:ajax execute="@this"
-					listener="#{comparecimentoBean.limparConsulta}"
-					render="painelResultado mensagens" />
-			</h:selectOneMenu>
-		</h:panelGroup>
-
-		<h:commandButton value="Consultar"
-			action="#{comparecimentoBean.consultar}">
-			<f:ajax execute="@form" render="painelResultado mensagens" />
-		</h:commandButton>
-
-		<h:panelGroup id="mensagens" layout="block">
-			<h:messages />
-		</h:panelGroup>
-
-		<h:panelGroup id="painelResultado" layout="block">
-			<h:panelGroup layout="block"
-				rendered="#{comparecimentoBean.consultaRealizada}">
-
-				<h2>Visitantes da sessão</h2>
-
-				<h:outputText value="Nenhum visitante agendado para esta sessão."
-					rendered="#{empty comparecimentoBean.visitantes}" />
-
-				<h:dataTable value="#{comparecimentoBean.visitantes}"
-					var="visitante"
-					rendered="#{not empty comparecimentoBean.visitantes}">
-
-					<h:column>
-						<f:facet name="header">Nome</f:facet>
-						<h:outputText value="#{visitante.nome()}" />
-					</h:column>
-
-					<h:column>
-						<f:facet name="header">CPF</f:facet>
-						<h:outputText value="#{visitante.cpf()}" />
-					</h:column>
-
-					<h:column>
-						<f:facet name="header">Situação</f:facet>
-						<h:outputText
-							value="#{comparecimentoBean.descricaoSituacao(visitante.compareceu())}" />
-					</h:column>
-
-					<h:column>
-						<f:facet name="header">Ações</f:facet>
-
-						<h:commandButton value="Compareceu"
-							action="#{comparecimentoBean.marcarComparecimento(visitante.participacaoId(), true)}">
-							<f:ajax execute="@this"
-								render=":formComparecimento:painelResultado :formComparecimento:mensagens" />
-						</h:commandButton>
-
-						<h:commandButton value="Não compareceu"
-							action="#{comparecimentoBean.marcarComparecimento(visitante.participacaoId(), false)}">
-							<f:ajax execute="@this"
-								render=":formComparecimento:painelResultado :formComparecimento:mensagens" />
-						</h:commandButton>
-					</h:column>
-
-				</h:dataTable>
 			</h:panelGroup>
-		</h:panelGroup>
 
-	</h:form>
+			<section class="card shadow-sm mb-4" aria-labelledby="tituloSessao">
+				<div class="card-body p-3 p-md-4">
 
-	<p>
-		<h:link value="Voltar à área administrativa" outcome="/admin/inicio" />
-	</p>
-</h:body>
-</html>
+					<h2 id="tituloSessao" class="h5 fw-bold mb-3">Consultar sessão
+					</h2>
+
+					<div class="row g-3">
+
+						<!-- O administrador escolhe o museu -->
+						<h:panelGroup layout="block"
+							rendered="#{comparecimentoBean.administrador}"
+							styleClass="col-12 col-lg-6">
+
+							<h:outputLabel for="museu" value="Museu"
+								styleClass="form-label fw-semibold" />
+
+							<h:selectOneMenu id="museu" value="#{comparecimentoBean.museuId}"
+								styleClass="form-select">
+
+								<f:selectItem itemLabel="Selecione um museu" itemValue="#{null}"
+									noSelectionOption="true" />
+								<f:selectItems value="#{comparecimentoBean.museus}" />
+
+								<f:ajax execute="@this"
+									listener="#{comparecimentoBean.carregarHorarios}"
+									render="painelHorario painelResultado mensagens" />
+							</h:selectOneMenu>
+
+						</h:panelGroup>
+
+						<!-- O funcionário vê o museu vinculado à conta -->
+						<h:panelGroup layout="block"
+							rendered="#{not comparecimentoBean.administrador}"
+							styleClass="col-12 col-lg-6">
+
+							<dl class="mb-0">
+								<dt class="form-label">Museu</dt>
+								<dd class="mb-0">
+									<h:outputText
+										value="#{comparecimentoBean.nomeMuseuFuncionario}" />
+								</dd>
+							</dl>
+
+						</h:panelGroup>
+
+						<div class="col-12 col-sm-6 col-lg-3">
+							<h:outputLabel for="dataVisita" value="Data da visita"
+								styleClass="form-label fw-semibold" />
+
+							<h:inputText id="dataVisita"
+								value="#{comparecimentoBean.dataVisita}" pt:type="date"
+								styleClass="form-control">
+
+								<f:convertDateTime type="localDate" pattern="yyyy-MM-dd" />
+
+								<f:ajax event="change" execute="@this"
+									listener="#{comparecimentoBean.limparConsulta}"
+									render="painelResultado mensagens" />
+							</h:inputText>
+						</div>
+
+						<h:panelGroup id="painelHorario" layout="block"
+							styleClass="col-12 col-sm-6 col-lg-3">
+
+							<h:outputLabel for="horario" value="Horário"
+								styleClass="form-label fw-semibold" />
+
+							<h:selectOneMenu id="horario"
+								value="#{comparecimentoBean.horarioId}"
+								disabled="#{empty comparecimentoBean.horarios}"
+								styleClass="form-select">
+
+								<f:selectItem itemLabel="Selecione um horário"
+									itemValue="#{null}" noSelectionOption="true" />
+								<f:selectItems value="#{comparecimentoBean.horarios}" />
+
+								<f:ajax execute="@this"
+									listener="#{comparecimentoBean.limparConsulta}"
+									render="painelResultado mensagens" />
+							</h:selectOneMenu>
+
+						</h:panelGroup>
+					</div>
+
+					<div class="d-grid d-sm-flex justify-content-sm-end gap-2 mt-4">
+
+						<h:link outcome="/admin/inicio"
+							value="Voltar à área administrativa"
+							styleClass="btn btn-outline-dark" />
+
+						<h:commandButton value="Consultar visitantes"
+							action="#{comparecimentoBean.consultar}"
+							styleClass="btn btn-primary btn-museu fw-semibold">
+							<f:ajax execute="@form" render="painelResultado mensagens" />
+						</h:commandButton>
+
+					</div>
+				</div>
+			</section>
+
+			<!-- O painel externo recebe a atualização mesmo na primeira consulta -->
+			<h:panelGroup id="painelResultado" layout="block">
+
+				<ui:fragment rendered="#{comparecimentoBean.consultaRealizada}">
+
+					<section class="card shadow-sm" aria-labelledby="tituloVisitantes">
+						<div class="card-body p-3 p-md-4">
+
+							<h2 id="tituloVisitantes" class="h5 fw-bold mb-3">
+								Visitantes da sessão</h2>
+
+							<h:panelGroup layout="block"
+								rendered="#{empty comparecimentoBean.visitantes}"
+								styleClass="alert alert-info mb-0">
+                                Nenhum visitante agendado para esta sessão.
+                            </h:panelGroup>
+
+							<h:panelGroup layout="block"
+								rendered="#{not empty comparecimentoBean.visitantes}"
+								styleClass="table-responsive">
+
+								<h:dataTable value="#{comparecimentoBean.visitantes}"
+									var="visitante"
+									styleClass="table table-striped align-middle mb-0">
+
+									<h:column>
+										<f:facet name="header">Nome</f:facet>
+										<h:outputText value="#{visitante.nome()}" />
+									</h:column>
+
+									<h:column>
+										<f:facet name="header">CPF</f:facet>
+										<h:outputText value="#{visitante.cpf()}"
+											styleClass="text-nowrap" />
+									</h:column>
+
+									<h:column>
+										<f:facet name="header">Situação</f:facet>
+										<h:outputText styleClass="text-nowrap fw-semibold"
+											value="#{comparecimentoBean.descricaoSituacao(visitante.compareceu())}" />
+									</h:column>
+
+									<h:column>
+										<f:facet name="header">Registrar</f:facet>
+
+										<div class="d-flex flex-wrap gap-2">
+
+											<h:commandButton value="Compareceu"
+												action="#{comparecimentoBean.marcarComparecimento(visitante.participacaoId(), true)}"
+												pt:aria-label="Marcar presença de #{visitante.nome()}"
+												styleClass="btn btn-outline-success btn-sm">
+
+												<f:ajax execute="@this"
+													render=":formComparecimento:painelResultado :formComparecimento:mensagens" />
+											</h:commandButton>
+
+											<h:commandButton value="Não compareceu"
+												action="#{comparecimentoBean.marcarComparecimento(visitante.participacaoId(), false)}"
+												pt:aria-label="Marcar ausência de #{visitante.nome()}"
+												styleClass="btn btn-outline-danger btn-sm">
+
+												<f:ajax execute="@this"
+													render=":formComparecimento:painelResultado :formComparecimento:mensagens" />
+											</h:commandButton>
+
+										</div>
+									</h:column>
+
+								</h:dataTable>
+							</h:panelGroup>
+
+						</div>
+					</section>
+
+				</ui:fragment>
+			</h:panelGroup>
+
+		</h:form>
+	</ui:define>
+</ui:composition>

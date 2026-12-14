@@ -127,10 +127,11 @@
 
 									<h:column>
 										<f:facet name="header">CPF</f:facet>
-										<h:outputText value="#{participante.cpf()}"
+
+										<h:outputText value="#{participante.cpfMascarado()}"
 											styleClass="text-nowrap" />
 									</h:column>
-
+									
 									<h:column
 										rendered="#{cancelamentoBean.participantes.size() gt 1}">
 										<f:facet name="header">Ação</f:facet>

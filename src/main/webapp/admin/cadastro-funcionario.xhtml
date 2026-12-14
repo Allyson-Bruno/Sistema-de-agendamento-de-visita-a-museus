@@ -1,62 +1,141 @@
-<!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml"
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
 	xmlns:h="http://xmlns.jcp.org/jsf/html"
-	xmlns:f="http://xmlns.jcp.org/jsf/core" lang="pt-BR">
+	xmlns:f="http://xmlns.jcp.org/jsf/core"
+	xmlns:ui="http://xmlns.jcp.org/jsf/facelets"
+	xmlns:pt="http://xmlns.jcp.org/jsf/passthrough"
+	template="/WEB-INF/templates/base.xhtml">
 
-<h:head>
-	<title>Cadastro de funcionário</title>
-</h:head>
+	<ui:define name="titulo">Cadastro de funcionário | Visita Museu</ui:define>
 
-<h:body>
-	<h1>Cadastro de funcionário</h1>
+	<ui:define name="conteudo">
 
-	<h:form id="formCadastro">
-		<h:messages id="mensagens" />
+		<h1 class="h2 fw-bold text-center mb-4">Cadastro de funcionário</h1>
 
-		<div>
-			<h:outputLabel for="nome" value="Nome do funcionário" />
-			<h:inputText id="nome" value="#{cadastroFuncionarioBean.nome}"
-				maxlength="120" required="true"
-				requiredMessage="Informe o nome do funcionário." />
-		</div>
+		<h:form id="formCadastro"
+			styleClass="col-12 col-md-10 col-lg-8 col-xl-7 mx-auto">
 
-		<div>
-			<h:outputLabel for="cpf" value="CPF" />
-			<h:inputText id="cpf" value="#{cadastroFuncionarioBean.cpf}"
-				maxlength="14" required="true" requiredMessage="Informe o CPF." />
-		</div>
+			<!-- Mensagens enviadas pelo CadastroFuncionarioBean -->
+			<h:panelGroup layout="block" styleClass="sticky-top"
+				pt:aria-live="polite">
 
-		<div>
-			<h:outputLabel for="museu" value="Museu onde trabalha" />
-			<h:selectOneMenu id="museu"
-				value="#{cadastroFuncionarioBean.museuId}" required="true"
-				requiredMessage="Selecione um museu.">
-				<f:selectItem itemLabel="Selecione um museu" itemValue="#{null}"
-					noSelectionOption="true" />
-				<f:selectItems value="#{cadastroFuncionarioBean.museus}" />
-			</h:selectOneMenu>
-		</div>
+				<h:messages id="mensagens" globalOnly="true"
+					styleClass="list-unstyled mb-0"
+					infoClass="alert alert-success shadow-sm"
+					warnClass="alert alert-warning shadow-sm"
+					errorClass="alert alert-danger shadow-sm"
+					fatalClass="alert alert-danger shadow-sm" />
 
-		<div>
-			<h:outputLabel for="login" value="Login do funcionário" />
-			<h:inputText id="login" value="#{cadastroFuncionarioBean.login}"
-				maxlength="60" required="true" requiredMessage="Informe o login." />
-		</div>
+			</h:panelGroup>
 
-		<div>
-			<h:outputLabel for="senha" value="Senha do funcionário" />
-			<h:inputSecret id="senha" value="#{cadastroFuncionarioBean.senha}"
-				required="true" requiredMessage="Informe a senha." />
-		</div>
+			<div class="card shadow-sm">
+				<div class="card-body p-3 p-md-4">
 
-		<h:commandButton value="Cadastrar funcionário"
-			action="#{cadastroFuncionarioBean.cadastrar}">
-			<f:ajax execute="@form" render="@form" />
-		</h:commandButton>
-	</h:form>
+					<!-- Identificação e vínculo com o museu -->
+					<fieldset class="mb-4">
+						<legend class="h5 fw-bold mb-3"> Dados do funcionário </legend>
 
-	<p>
-		<h:link value="Voltar à área administrativa" outcome="/admin/inicio" />
-	</p>
-</h:body>
-</html>
+						<div class="row g-3">
+
+							<div class="col-12">
+								<h:outputLabel for="nome" value="Nome do funcionário"
+									styleClass="form-label fw-semibold" />
+
+								<h:inputText id="nome" value="#{cadastroFuncionarioBean.nome}"
+									maxlength="120" required="true"
+									requiredMessage="Informe o nome do funcionário."
+									styleClass="form-control" />
+
+								<h:message for="nome"
+									styleClass="d-block text-danger small mt-1" />
+							</div>
+
+							<div class="col-12 col-md-4">
+								<h:outputLabel for="cpf" value="CPF"
+									styleClass="form-label fw-semibold" />
+
+								<h:inputText id="cpf" value="#{cadastroFuncionarioBean.cpf}"
+									maxlength="14" pt:inputmode="numeric" required="true"
+									requiredMessage="Informe o CPF." styleClass="form-control" />
+
+								<h:message for="cpf" styleClass="d-block text-danger small mt-1" />
+							</div>
+
+							<div class="col-12 col-md-8">
+								<h:outputLabel for="museu" value="Museu onde trabalha"
+									styleClass="form-label fw-semibold" />
+
+								<h:selectOneMenu id="museu"
+									value="#{cadastroFuncionarioBean.museuId}" required="true"
+									requiredMessage="Selecione um museu." styleClass="form-select">
+
+									<f:selectItem itemLabel="Selecione um museu"
+										itemValue="#{null}" noSelectionOption="true" />
+
+									<f:selectItems value="#{cadastroFuncionarioBean.museus}" />
+
+								</h:selectOneMenu>
+
+								<h:message for="museu"
+									styleClass="d-block text-danger small mt-1" />
+							</div>
+
+						</div>
+					</fieldset>
+
+					<!-- Credenciais da nova conta -->
+					<fieldset class="border-top pt-3">
+						<legend class="h5 fw-bold mb-3"> Dados de acesso </legend>
+
+						<div class="row g-3">
+
+							<div class="col-12 col-md-6">
+								<h:outputLabel for="login" value="Login do funcionário"
+									styleClass="form-label fw-semibold" />
+
+								<h:inputText id="login" value="#{cadastroFuncionarioBean.login}"
+									maxlength="60" autocomplete="off" required="true"
+									requiredMessage="Informe o login." styleClass="form-control" />
+
+								<h:message for="login"
+									styleClass="d-block text-danger small mt-1" />
+							</div>
+
+							<div class="col-12 col-md-6">
+								<h:outputLabel for="senha" value="Senha do funcionário"
+									styleClass="form-label fw-semibold" />
+
+								<h:inputSecret id="senha"
+									value="#{cadastroFuncionarioBean.senha}"
+									autocomplete="new-password" redisplay="false" required="true"
+									requiredMessage="Informe a senha." styleClass="form-control" />
+
+								<h:message for="senha"
+									styleClass="d-block text-danger small mt-1" />
+							</div>
+
+						</div>
+					</fieldset>
+
+					<div class="d-grid d-sm-flex justify-content-sm-end gap-2 mt-4">
+
+						<h:link outcome="/admin/inicio"
+							value="Voltar à área administrativa"
+							styleClass="btn btn-outline-dark" />
+
+						<h:commandButton value="Cadastrar funcionário"
+							action="#{cadastroFuncionarioBean.cadastrar}"
+							styleClass="btn btn-primary btn-museu fw-semibold">
+
+							<f:ajax execute="@form" render="@form" />
+
+						</h:commandButton>
+
+					</div>
+
+				</div>
+			</div>
+
+		</h:form>
+
+	</ui:define>
+</ui:composition>

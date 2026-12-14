@@ -31,10 +31,14 @@
 					</li>
 
 					<li class="nav-item"><h:link outcome="/agendamento"
-							value="Agendar visita" styleClass="nav-link" /></li>
+							value="Agendar visita"
+							styleClass="nav-link #{view.viewId eq '/agendamento.xhtml' ? 'active' : ''}" />
+					</li>
 
 					<li class="nav-item"><h:link outcome="/cancelamento"
-							value="Cancelar agendamento" styleClass="nav-link" /></li>
+							value="Cancelar agendamento"
+							styleClass="nav-link #{view.viewId eq '/cancelamento.xhtml' ? 'active' : ''}" />
+					</li>
 
 					<!-- Visitante sem login -->
 					<ui:fragment rendered="#{empty sessionScope.usuarioAutenticado}">
