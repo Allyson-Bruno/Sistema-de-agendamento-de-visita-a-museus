@@ -1,11 +1,14 @@
 package museu.servico;
 
+import java.util.List;
 import java.util.Optional;
 
 import javax.enterprise.context.ApplicationScoped;
 import javax.inject.Inject;
 import javax.persistence.EntityManager;
 
+import museu.dao.DaoGenerico;
+import museu.dto.DadosMuseu;
 import museu.dto.UsuarioAutenticado;
 import museu.modelo.Museu;
 import museu.util.JPAProvider;
@@ -20,7 +23,7 @@ public class ConsultaMuseuServico {
 
 	@Inject
 	public ConsultaMuseuServico(JPAProvider provider) {
-	    this.provider = provider;
+		this.provider = provider;
 	}
 
 	public Optional<Museu> buscarMuseuPermitido(UsuarioAutenticado usuario, Long museuSolicitadoId) {
@@ -38,5 +41,19 @@ public class ConsultaMuseuServico {
 			manager.close();
 		}
 	}
-	
-}//class ConsultaMuseuServico.
+
+	public List<DadosMuseu> listarMuseus() {
+		EntityManager manager = provider.getEntityManager();
+
+		try {
+			DaoGenerico<Museu> dao = new DaoGenerico<>(manager, Museu.class);
+
+			return dao.listarTodos().stream()
+					.map(museu -> new DadosMuseu(museu.getId(), museu.getNome(), museu.getCapacidadePorHorario()))
+					.toList();
+		} finally {
+			manager.close();
+		}
+	}
+
+}// class ConsultaMuseuServico.
