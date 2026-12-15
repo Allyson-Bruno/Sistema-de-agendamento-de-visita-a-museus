@@ -49,11 +49,29 @@ public class ConsultaMuseuServico {
 			DaoGenerico<Museu> dao = new DaoGenerico<>(manager, Museu.class);
 
 			return dao.listarTodos().stream()
-					.map(museu -> new DadosMuseu(museu.getId(), museu.getNome(), museu.getCapacidadePorHorario()))
-					.toList();
+			        .map(this::paraDadosMuseu)
+			        .toList();
 		} finally {
 			manager.close();
 		}
+	}
+
+	public Optional<DadosMuseu> buscarPorId(Long id) {
+		EntityManager manager = provider.getEntityManager();
+
+		try {
+			Museu museu = manager.find(Museu.class, id);
+			return Optional.ofNullable(museu).map(this::paraDadosMuseu);
+		} finally {
+			manager.close();
+		}
+	}
+	
+	private DadosMuseu paraDadosMuseu(Museu museu) {
+	    return new DadosMuseu(
+	            museu.getId(),
+	            museu.getNome(),
+	            museu.getCapacidadePorHorario());
 	}
 
 }// class ConsultaMuseuServico.

@@ -11,6 +11,12 @@ import javax.ws.rs.core.MediaType;
 import museu.dto.DadosMuseu;
 import museu.servico.ConsultaMuseuServico;
 
+import java.util.Map;
+import java.util.Optional;
+
+import javax.ws.rs.PathParam;
+import javax.ws.rs.core.Response;
+
 @Path("/museus")
 @Produces(MediaType.APPLICATION_JSON)
 public class MuseuResource {
@@ -22,4 +28,22 @@ public class MuseuResource {
 		return servico.listarMuseus();
 	}
 	
+	
+	@GET
+	@Path("/{id}")
+	public Response buscarPorId(@PathParam("id") Long id) {
+	    ConsultaMuseuServico servico = CDI.current()
+	            .select(ConsultaMuseuServico.class)
+	            .get();
+
+	    Optional<DadosMuseu> museu = servico.buscarPorId(id);
+
+	    if (museu.isEmpty()) {
+	        return Response.status(Response.Status.NOT_FOUND)
+	                .entity(Map.of("mensagem", "Museu não encontrado."))
+	                .build();
+	    }
+
+	    return Response.ok(museu.get()).build();
+	}
 }//class MuseuResource.

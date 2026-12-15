@@ -1,5 +1,6 @@
 package museu.servico;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -21,6 +22,7 @@ import museu.dto.DadosConfirmacao;
 import museu.dto.DadosVisita;
 import museu.dto.DadosVisitante;
 import museu.dto.ParticipanteCancelamento;
+import museu.dto.ResumoAgendamento;
 import museu.modelo.Agendamento;
 import museu.modelo.HorarioMuseu;
 import museu.modelo.Pessoa;
@@ -406,6 +408,18 @@ public class AgendamentoServico {
 		}
 
 		return true;
+	}
+
+	public List<ResumoAgendamento> listarPorMuseuEData(Long museuId, LocalDate dataVisita) {
+
+		EntityManager manager = provider.getEntityManager();
+
+		try {
+			PessoaAgendadaDAO dao = new PessoaAgendadaDAO(manager);
+			return dao.listarAgendamentosPorMuseuEData(museuId, dataVisita);
+		} finally {
+			manager.close();
+		}
 	}
 
 }// class AgendamentoServico.

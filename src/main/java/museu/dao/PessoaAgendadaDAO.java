@@ -7,6 +7,7 @@ import java.util.UUID;
 import javax.persistence.EntityManager;
 
 import museu.dto.ParticipanteCancelamento;
+import museu.dto.ResumoAgendamento;
 import museu.dto.ResumoDiario;
 import museu.dto.VisitanteSessao;
 import museu.modelo.PessoaAgendada;
@@ -103,6 +104,24 @@ public class PessoaAgendadaDAO extends DaoGenerico<PessoaAgendada> {
 
 		return manager.createQuery(jpql, ParticipanteCancelamento.class).setParameter("codigo", codigo)
 				.setParameter("email", emailResponsavel).getResultList();
+	}
+
+	public List<ResumoAgendamento> listarAgendamentosPorMuseuEData(Long museuId, LocalDate dataVisita) {
+
+		String jpql = """
+				SELECT new museu.dto.ResumoAgendamento(
+				    a.id, a.dataVisita, h.horaInicio, COUNT(pa.id))
+				FROM PessoaAgendada pa
+				JOIN pa.agendamento a
+				JOIN a.horarioMuseu h
+				WHERE h.museu.id = :museuId
+				  AND a.dataVisita = :dataVisita
+				GROUP BY a.id, a.dataVisita, h.horaInicio
+				ORDER BY h.horaInicio, a.id
+				""";
+
+		return manager.createQuery(jpql, ResumoAgendamento.class).setParameter("museuId", museuId)
+				.setParameter("dataVisita", dataVisita).getResultList();
 	}
 
 }// class PessoaAgendadaDAO.
