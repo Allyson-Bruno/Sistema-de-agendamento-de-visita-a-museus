@@ -277,12 +277,11 @@ public class AgendamentoServico {
 				SELECT a
 				FROM Agendamento a
 				WHERE a.codigoConfirmacao = :codigo
-				  AND a.emailResponsavel = :email
 				""";
 
 		return manager.createQuery(jpql, Agendamento.class).setParameter("codigo", codigo)
-				.setParameter("email", emailResponsavel.strip()).setLockMode(LockModeType.PESSIMISTIC_WRITE)
-				.getResultList().stream().findFirst();
+				.setLockMode(LockModeType.PESSIMISTIC_WRITE).getResultList().stream().findFirst()
+				.filter(reserva -> emailResponsavel == null || emailResponsavel.equals(reserva.getEmailResponsavel()));
 	}
 
 	public DadosComprovante cancelarParticipante(UUID codigo, String emailResponsavel, Long participacaoId) {
@@ -291,17 +290,29 @@ public class AgendamentoServico {
 			throw new IllegalArgumentException("PARTICIPANTE_NAO_ENCONTRADO");
 		}
 
-		return executarCancelamento(codigo, emailResponsavel, participacaoId);
+		return executarCancelamento(codigo, exigirEmailCancelamento(emailResponsavel), participacaoId);
 	}
 
 	public DadosComprovante cancelarGrupo(UUID codigo, String emailResponsavel) {
-		return executarCancelamento(codigo, emailResponsavel, null);
+		return executarCancelamento(codigo, exigirEmailCancelamento(emailResponsavel), null);
+	}
+
+	public DadosComprovante cancelarGrupo(UUID codigo) {
+		return executarCancelamento(codigo, null, null);
+	}
+
+	private String exigirEmailCancelamento(String emailResponsavel) {
+		if (emailResponsavel == null || emailResponsavel.isBlank()) {
+			throw new IllegalArgumentException("RESERVA_NAO_ENCONTRADA");
+		}
+
+		return emailResponsavel.strip();
 	}
 
 	private DadosComprovante executarCancelamento(UUID codigo, String emailResponsavel, Long participacaoId) {
 
-		if (codigo == null || emailResponsavel == null || emailResponsavel.isBlank()) {
-			throw new IllegalArgumentException("RESERVA_NAO_ENCONTRADA");
+		if (codigo == null) {
+		    throw new IllegalArgumentException("RESERVA_NAO_ENCONTRADA");
 		}
 
 		EntityManager manager = provider.getEntityManager();

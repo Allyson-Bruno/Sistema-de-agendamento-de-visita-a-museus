@@ -546,6 +546,38 @@ public class AgendamentoServicoIT {
 	}
 
 	@Test
+	public void deveCancelarGrupoSomentePeloCodigo() {
+		UUID codigo = confirmarReservaParaConsulta();
+		assertEquals(2L, contarVisitantes());
+
+		servico.cancelarGrupo(codigo);
+
+		assertEquals(0L, contarAgendamentos());
+		assertEquals(0L, contarVisitantes());
+		assertTrue(servico.buscarComprovante(codigo).isEmpty());
+
+		IllegalArgumentException erro = assertThrows(IllegalArgumentException.class,
+				() -> servico.cancelarGrupo(codigo));
+
+		assertEquals("RESERVA_NAO_ENCONTRADA", erro.getMessage());
+	}
+
+	@Test
+	public void devePreservarGrupoQuandoEmailObrigatorioNaoForInformado() {
+		UUID codigo = confirmarReservaParaConsulta();
+
+		for (String email : new String[] { null, "   " }) {
+			IllegalArgumentException erro = assertThrows(IllegalArgumentException.class,
+					() -> servico.cancelarGrupo(codigo, email));
+
+			assertEquals("RESERVA_NAO_ENCONTRADA", erro.getMessage());
+		}
+
+		assertEquals(1L, contarAgendamentos());
+		assertEquals(2L, contarVisitantes());
+	}
+
+	@Test
 	public void devePreservarGrupoQuandoEmailDoCancelamentoNaoCorresponde() {
 		UUID codigo = confirmarReservaParaConsulta();
 
