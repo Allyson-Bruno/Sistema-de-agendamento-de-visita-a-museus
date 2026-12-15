@@ -8,7 +8,9 @@ import javax.inject.Inject;
 import javax.persistence.EntityManager;
 
 import museu.dao.DaoGenerico;
+import museu.dao.HorarioMuseuDAO;
 import museu.dto.DadosMuseu;
+import museu.dto.MuseuComHorarios;
 import museu.dto.UsuarioAutenticado;
 import museu.modelo.Museu;
 import museu.util.JPAProvider;
@@ -48,9 +50,7 @@ public class ConsultaMuseuServico {
 		try {
 			DaoGenerico<Museu> dao = new DaoGenerico<>(manager, Museu.class);
 
-			return dao.listarTodos().stream()
-			        .map(this::paraDadosMuseu)
-			        .toList();
+			return dao.listarTodos().stream().map(this::paraDadosMuseu).toList();
 		} finally {
 			manager.close();
 		}
@@ -66,12 +66,20 @@ public class ConsultaMuseuServico {
 			manager.close();
 		}
 	}
-	
+
 	private DadosMuseu paraDadosMuseu(Museu museu) {
-	    return new DadosMuseu(
-	            museu.getId(),
-	            museu.getNome(),
-	            museu.getCapacidadePorHorario());
+		return new DadosMuseu(museu.getId(), museu.getNome(), museu.getCapacidadePorHorario());
+	}
+
+	public List<MuseuComHorarios> listarMuseusComHorarios() {
+		EntityManager manager = provider.getEntityManager();
+
+		try {
+			HorarioMuseuDAO dao = new HorarioMuseuDAO(manager);
+			return dao.listarMuseusComHorarios();
+		} finally {
+			manager.close();
+		}
 	}
 
 }// class ConsultaMuseuServico.

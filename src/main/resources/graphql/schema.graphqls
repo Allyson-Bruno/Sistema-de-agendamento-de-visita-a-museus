@@ -1,0 +1,18 @@
+type Query {
+  museus: [Museu!]!
+}
+
+type Museu {
+  id: ID!
+  nome: String!
+  capacidadePorHorario: Int!
+  horarioInicio: String
+  horarioFim: String
+  agendamentos(data: String!): [Agendamento!]!
+}
+
+type Agendamento {
+  data: String!
+  horario: String!
+  quantidadePessoas: Int!
+}
