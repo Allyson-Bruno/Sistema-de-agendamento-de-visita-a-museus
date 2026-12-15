@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import javax.annotation.PostConstruct;
 import javax.enterprise.context.ApplicationScoped;
@@ -20,17 +21,22 @@ import graphql.schema.idl.RuntimeWiring;
 import graphql.schema.idl.SchemaGenerator;
 import graphql.schema.idl.SchemaParser;
 import graphql.schema.idl.TypeDefinitionRegistry;
+import museu.dto.DetalhesAgendamento;
 import museu.dto.MuseuComHorarios;
 import museu.dto.ResumoAgendamento;
+import museu.dto.ResumoDiario;
 
 @ApplicationScoped
 public class GraphQLServico {
 
 	@Inject
 	private ConsultaMuseuServico consultaMuseuServico;
-	
+
 	@Inject
 	private AgendamentoServico agendamentoServico;
+
+	@Inject
+	private RelatorioDiarioServico relatorioDiarioServico;
 
 	private GraphQL graphQL;
 
@@ -45,13 +51,25 @@ public class GraphQLServico {
 		try (InputStreamReader leitor = new InputStreamReader(arquivo, StandardCharsets.UTF_8)) {
 
 			TypeDefinitionRegistry tipos = new SchemaParser().parse(leitor);
-			
-			RuntimeWiring ligacoes = RuntimeWiring.newRuntimeWiring()
-			        .type("Query", tipo -> tipo.dataFetcher(
-			                "museus", ambiente -> consultaMuseuServico.listarMuseusComHorarios()))
-			        .type("Museu", tipo -> tipo.dataFetcher(
-			                "agendamentos", this::buscarAgendamentosDoMuseu))
-			        .build();
+
+			RuntimeWiring ligacoes = RuntimeWiring.newRuntimeWiring().type("Query",
+					tipo -> tipo.dataFetcher("museus", ambiente -> consultaMuseuServico.listarMuseusComHorarios())
+							.dataFetcher("agendamento", this::buscarAgendamentoPorCodigo)
+							.dataFetcher("resumoMuseu", this::buscarResumoMuseu))
+
+					.type("Museu", tipo -> tipo.dataFetcher("agendamentos", this::buscarAgendamentosDoMuseu))
+
+					.type("Agendamento", tipo -> tipo.dataFetcher("museu", ambiente -> {
+						DetalhesAgendamento reserva = ambiente.getSource();
+						return Map.of("nome", reserva.museu());
+					}).dataFetcher("status", ambiente -> "ATIVO"))
+
+					.type("ResumoMuseu", tipo -> tipo.dataFetcher("totalPessoas", ambiente -> {
+						ResumoDiario resumo = ambiente.getSource();
+						return resumo.visitantesPrevistos();
+					}))
+
+					.build();
 
 			GraphQLSchema schema = new SchemaGenerator().makeExecutableSchema(tipos, ligacoes);
 
@@ -65,24 +83,59 @@ public class GraphQLServico {
 	public Map<String, Object> executar(String consulta) {
 		return graphQL.execute(consulta).toSpecification();
 	}
-	
-	private List<ResumoAgendamento> buscarAgendamentosDoMuseu(
-	        DataFetchingEnvironment ambiente) {
+
+	private List<ResumoAgendamento> buscarAgendamentosDoMuseu(DataFetchingEnvironment ambiente) {
 
 		MuseuComHorarios museu = ambiente.getSource();
-		
+		LocalDate dataVisita = converterDataVisita(ambiente.getArgument("data"));
+
+		return agendamentoServico.listarPorMuseuEData(museu.id(), dataVisita);
+	}
+
+	private DetalhesAgendamento buscarAgendamentoPorCodigo(DataFetchingEnvironment ambiente) {
+
+		String codigoInformado = ambiente.getArgument("codigo");
+		UUID codigo;
+
+		try {
+			codigo = UUID.fromString(codigoInformado);
+		} catch (IllegalArgumentException e) {
+			throw new IllegalArgumentException("Código de confirmação inválido.");
+		}
+
+		if (!codigo.toString().equalsIgnoreCase(codigoInformado)) {
+			throw new IllegalArgumentException("Código de confirmação inválido.");
+		}
+
+		return agendamentoServico.buscarComprovante(codigo).map(DetalhesAgendamento::de)
+				.orElseThrow(() -> new IllegalArgumentException("Agendamento não encontrado."));
+	}
+
+	private ResumoDiario buscarResumoMuseu(DataFetchingEnvironment ambiente) {
+		String idInformado = ambiente.getArgument("museuId");
 		String dataInformada = ambiente.getArgument("data");
 
-	    LocalDate dataVisita;
-	    try {
-	        dataVisita = LocalDate.parse(dataInformada);
-	    } catch (DateTimeParseException e) {
-	        throw new IllegalArgumentException(
-	                "Informe uma data válida no formato YYYY-MM-DD.");
-	    }
+		long museuId;
+		try {
+			museuId = Long.parseLong(idInformado);
+		} catch (NumberFormatException e) {
+			throw new IllegalArgumentException("O ID do museu deve ser numérico.");
+		}
 
-	    return agendamentoServico.listarPorMuseuEData(museu.id(), dataVisita);
+		if (museuId <= 0) {
+			throw new IllegalArgumentException("O ID do museu deve ser maior que zero.");
+		}
+
+		LocalDate dataVisita = converterDataVisita(dataInformada);
+		return relatorioDiarioServico.consultarResumoPublico(museuId, dataVisita);
 	}
-	
+
+	private LocalDate converterDataVisita(String dataInformada) {
+		try {
+			return LocalDate.parse(dataInformada);
+		} catch (DateTimeParseException e) {
+			throw new IllegalArgumentException("Informe uma data válida no formato YYYY-MM-DD.");
+		}
+	}
 
 }// class GraphQLServico.

@@ -1,5 +1,7 @@
 type Query {
   museus: [Museu!]!
+  agendamento(codigo: ID!): Agendamento
+  resumoMuseu(museuId: ID!, data: String!): ResumoMuseu
 }
 
 type Museu {
@@ -8,11 +10,35 @@ type Museu {
   capacidadePorHorario: Int!
   horarioInicio: String
   horarioFim: String
-  agendamentos(data: String!): [Agendamento!]!
+  agendamentos(data: String!): [ResumoAgendamento!]!
 }
 
-type Agendamento {
+type ResumoAgendamento {
   data: String!
   horario: String!
   quantidadePessoas: Int!
+}
+
+type Agendamento {
+  codigoConfirmacao: ID!
+  museu: MuseuDaReserva!
+  data: String!
+  horario: String!
+  quantidadePessoas: Int!
+  status: String!
+  pessoas: [PessoaAgendada!]!
+}
+
+type MuseuDaReserva {
+  nome: String!
+}
+
+type PessoaAgendada {
+  nome: String!
+  tipoIngresso: String!
+}
+
+type ResumoMuseu {
+  totalAgendamentos: Int!
+  totalPessoas: Int!
 }
