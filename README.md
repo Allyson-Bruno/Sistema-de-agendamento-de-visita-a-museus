@@ -5,7 +5,7 @@ Segundo trabalho para a disciplina de Programação Web do 4° Período do curso
 
 Sistema de agendamento de visitas ao Museu Municipal de Barbacena e ao Museu da Loucura, desenvolvido para a disciplina de Programação Web do curso Técnico em Informática do IF Sudeste MG — Campus Barbacena.
 
-![Tela “Conheça os museus de Barbacena”, com o Museu Municipal de Barbacena e o Museu da Loucura lado a lado](docs/imagens/museus-de-barbacena.webp)
+![Tela “Conheça os museus de Barbacena”, com o Museu Municipal de Barbacena e o Museu da Loucura lado a lado](docs/imagens/museus-de-barbacena.jpeg)
 
 ## Funcionalidades
 
