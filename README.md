@@ -25,13 +25,67 @@ Sistema de agendamento de visitas ao Museu Municipal de Barbacena e ao Museu da 
 | Build e servidor | Maven e Apache Tomcat 9 |
 | Testes | JUnit |
 
+## Como executar
 
+### 1. Preparar o banco de dados
 
+No PostgreSQL, crie o banco `visita_museu`:
 
+```sql
+CREATE DATABASE visita_museu;
+```
 
+Conecte-se ao banco criado e execute o arquivo [`scriptsql/museu.sql`](scriptsql/museu.sql). Execute esse script uma única vez em um banco vazio. Ele cria as tabelas e cadastra os dois museus, seus horários de visita e o usuário administrativo `all`.
 
+### 2. Configurar a conexão
 
+A aplicação usa o PostgreSQL em `localhost:5432`. Configure as variáveis de ambiente abaixo para o processo que inicia o Tomcat:
 
+| Variável | Valor |
+|---|---|
+| `MUSEU_DB_USER` | Usuário do PostgreSQL com acesso ao banco `visita_museu` |
+| `MUSEU_DB_PASSWORD` | Senha desse usuário do PostgreSQL |
+
+Se configurar as variáveis pelo Windows, reabra o Eclipse para que ele reconheça os novos valores.
+
+### 3. Iniciar pelo Eclipse
+
+1. Importe a pasta do projeto em **File → Import → Maven → Existing Maven Projects**.
+2. Configure o projeto com o **JDK 18**.
+3. Clique com o botão direito no projeto e selecione **Run As → Run on Server**.
+4. Selecione o **Apache Tomcat 9** e inicie o servidor.
+
+### 4. Verificar a execução
+
+| Endereço | Resultado esperado |
+|---|---|
+| `http://localhost:8080/VisitaMuseu/index.xhtml` | Página inicial do sistema |
+| `http://localhost:8080/VisitaMuseu/api/museus` | Lista em JSON com o Museu Municipal de Barbacena e o Museu da Loucura |
+
+## REST e GraphQL no VisitaMuseu
+
+A API REST oferece rotas para consultar museus e agendamentos e cancelar reservas. Por exemplo, `GET /api/museus/1` consulta o Museu Municipal de Barbacena, e `DELETE /api/agendamentos/{codigoConfirmacao}` cancela uma reserva pelo código do comprovante.
+
+O GraphQL foi utilizado para consultar dados relacionados em uma única requisição e permitir que o cliente escolha os campos da resposta. No VisitaMuseu, isso é útil para montar um painel com o nome de cada museu e as reservas de um determinado dia.
+
+| Para montar o painel dos dois museus | Requisições necessárias |
+|---|---|
+| REST | Uma chamada a `GET /api/museus` para obter os IDs e uma chamada a `GET /api/agendamentos?museu={id}&data=2026-12-15` para cada museu. Total de três requisições HTTP. |
+| GraphQL | Uma chamada a `/api/graphql` com a consulta abaixo. O cliente recebe o nome de cada museu e, para cada reserva, o horário e a quantidade de pessoas. |
+
+```graphql
+{
+  museus {
+    nome
+    agendamentos(data: "2026-12-15") {
+      horario
+      quantidadePessoas
+    }
+  }
+}
+```
+
+Se o painel precisar exibir apenas os nomes dos museus, basta solicitar `{ museus { nome } }` no mesmo endpoint.
 
 # Roteiro de testes REST e GraphQL
 
