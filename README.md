@@ -1,6 +1,38 @@
 # Sistema-de-agendamento-de-visita-a-museus
 Segundo trabalho para a disciplina de Programação Web do 4° Período do curso técnico em informática do IF Sudeste MG Campus Barbacena.
 
+# VisitaMuseu
+
+Sistema de agendamento de visitas ao Museu Municipal de Barbacena e ao Museu da Loucura, desenvolvido para a disciplina de Programação Web do curso Técnico em Informática do IF Sudeste MG — Campus Barbacena.
+
+![Tela “Conheça os museus de Barbacena”, com o Museu Municipal de Barbacena e o Museu da Loucura lado a lado](docs/imagens/museus-de-barbacena.webp)
+
+## Funcionalidades
+
+- Consultar os horários e as vagas disponíveis em cada museu.
+- Agendar visitas em grupo e gerar um comprovante com código de confirmação.
+- Cancelar a participação de um visitante ou a reserva do grupo.
+- Registrar o comparecimento dos visitantes e gerar o relatório diário por museu.
+- Consultar museus e agendamentos pelas APIs REST e GraphQL.
+
+## Tecnologias
+
+| Componente | Tecnologias |
+|---|---|
+| Aplicação web | Java 18, JSF 2.3 e Bootstrap |
+| Persistência | JPA, Hibernate e PostgreSQL |
+| APIs | JAX-RS com Jersey e GraphQL Java |
+| Build e servidor | Maven e Apache Tomcat 9 |
+| Testes | JUnit |
+
+
+
+
+
+
+
+
+
 # Roteiro de testes REST e GraphQL
 
 Parte 3 do segundo trabalho.
